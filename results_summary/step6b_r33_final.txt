@@ -1,0 +1,57 @@
+Fits: R/29 80, low-start 80, pairs with both 80
+versions: nlmixr2 7.0.1, nlmixr2est 7.0.2, rxode2 5.1.5 
+
+=== A_M1: n = 20 | from LOW start 7 | ridge cases 8 | a start stuck 1 (both 0) ===
+  Kss: median 2.22 (bias +42%) | IQR 1.93-2.69 | within +/-30% 5/20 | rRMSE 68% | SD(log) 43%
+     bias% rRMSE% SDlog%
+KA    -0.8    4.5    4.6
+VC     1.8    5.8    5.6
+VP     0.8    1.7    1.5
+CL    -1.1    3.0    3.0
+KINT   1.6    4.8    4.8
+KSS   42.1   68.4   42.6
+KSYN  -0.2    4.7    4.6
+R0     2.6   14.4   14.4
+
+=== D_M1: n = 20 | from LOW start 7 | ridge cases 3 | a start stuck 1 (both 0) ===
+  Kss: median 4.55 (bias +191%) | IQR 3.50-5.57 | within +/-30% 0/20 | rRMSE 232% | SD(log) 37%
+     bias% rRMSE% SDlog%
+KA    -4.1    5.6    4.3
+VC    -4.8    7.8    5.7
+VP     1.7    2.4    1.5
+CL     0.3    3.6    3.3
+KINT   5.4    7.6    5.4
+KSS  191.4  232.1   37.5
+KSYN  -5.2    7.9    6.7
+R0     8.8   20.9   15.3
+
+=== D_M5: n = 20 | from LOW start 9 | ridge cases 7 | a start stuck 1 (both 0) ===
+  Kss: median 3.47 (bias +123%) | IQR 3.20-4.11 | within +/-30% 2/20 | rRMSE 158% | SD(log) 37%
+     bias% rRMSE% SDlog%
+KA    -2.7    4.9    4.4
+VC    -1.7    6.1    5.6
+VP     1.4    2.0    1.5
+CL    -0.4    2.9    3.0
+KINT   3.4    6.2    4.4
+KSS  122.7  158.0   36.5
+KSYN  -1.6    6.6    6.6
+R0     9.1   20.5   15.6
+
+=== D_OR: n = 20 | from LOW start 9 | ridge cases 11 | a start stuck 1 (both 0) ===
+  Kss: median 2.19 (bias +41%) | IQR 1.73-2.68 | within +/-30% 8/20 | rRMSE 84% | SD(log) 46%
+     bias% rRMSE% SDlog%
+KA    -1.4    4.4    4.4
+VC     2.5    5.4    5.5
+VP     0.6    1.7    1.6
+CL    -1.3    3.1    3.1
+KINT  -0.4    5.1    4.8
+KSS   40.6   84.1   46.2
+KSYN  -1.3    5.7    5.7
+R0     2.7   16.9   15.5
+
+Paired replicates with all jobs: 20
+  D_M1 > A_M1 in 19 of 20
+  D_M5 < D_M1 in 19 of 20
+  D_M5 > A_M1 in 18 of 20
+
+PopED (FO) expected Kss RSE: A 78.9%, D 33.6%. Compare with SD(log) above.
