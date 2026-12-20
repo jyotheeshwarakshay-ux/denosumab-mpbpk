@@ -11,7 +11,8 @@
 #              these are the manuscript's 3404-3458 h and 4318-4372 h)
 #     interp - linear interpolation between grid points (the actual crossing)
 #   Also the design D BLQ percentage at each sampling time, pooled over the
-#   20 replicates exported by R/36 (pumas/data/D_repNNN.csv, git-ignored).
+#   three doses and per dosing interval, from the 20 replicates exported by
+#   R/36 (pumas/data/D_repNNN.csv, git-ignored).
 #   No figure (figures/fig_kss_window.py reads the CSVs).
 #
 #   MODEL: the deSolve QSS-TMDD block of R/20 (as R/21-R/23 load it).
@@ -19,7 +20,7 @@
 #   EXPECTED (R/21 header):
 #     free < Kss  from +3404, +3456.64, +3458.28 h (doses 1, 2, 3)
 #     total < LLOQ from +4318, +4370.64, +4372.28 h
-#     design D BLQ at 3000 / 3600 / 4200 h: about 7 / 17 / 32 %
+#     design D BLQ at 3000 / 3600 / 4200 h: pooled about 7 / 17 / 32 %
 #   OUTPUT: results_summary/kss_window_typical_60mg.csv (profile)
 #           results_summary/kss_window_crossings.csv   (crossing table)
 #           results_summary/blq_by_time_designD.csv    (BLQ % by time)
@@ -88,15 +89,30 @@ cat(if (ok) "MATCH: grid crossings equal the manuscript / R/21 values (to 0.01 h
 cat("Wrote results_summary/kss_window_crossings.csv\n\n")
 
 # --- design D BLQ % by sampling time (R/36 export, 20 replicates) ----------
+# pooled over the three doses (pct_blq) and per dosing interval (pct_blq_doseK,
+# n per interval = 80 subjects x 20 replicates); rep_min/max = range of the
+# dose-1 percentage over the 20 replicates (stability check).
 fs <- sort(list.files("pumas/data", "^D_rep\\d{3}\\.csv$", full.names = TRUE))
 stopifnot(length(fs) > 0)
-d <- do.call(rbind, lapply(fs, function(f) { x <- read.csv(f, na.strings = "."); x[x$evid == 0, ] }))
-d$off <- round(d$time - dose_times[findInterval(d$time + 1e-6, dose_times)], 2)
-blq <- do.call(rbind, lapply(split(d$blq, d$off), function(v) data.frame(n = length(v), n_blq = sum(v))))
-blq <- data.frame(time_after_dose_h = as.numeric(rownames(blq)), blq, pct_blq = 100 * blq$n_blq / blq$n)
+d <- do.call(rbind, lapply(seq_along(fs), function(k) {
+  x <- read.csv(fs[k], na.strings = "."); x <- x[x$evid == 0, ]; x$rep <- k; x }))
+d$dose <- findInterval(d$time + 1e-6, dose_times)
+d$off  <- round(d$time - dose_times[d$dose], 2)
+blq <- do.call(rbind, lapply(split(d, d$off), function(x) {
+  r1 <- tapply(x$blq[x$dose == 1], x$rep[x$dose == 1], mean) * 100
+  data.frame(time_after_dose_h = x$off[1], n = nrow(x), n_blq = sum(x$blq), pct_blq = 100 * mean(x$blq),
+             n_per_dose = sum(x$dose == 1),
+             pct_blq_dose1 = 100 * mean(x$blq[x$dose == 1]), pct_blq_dose2 = 100 * mean(x$blq[x$dose == 2]),
+             pct_blq_dose3 = 100 * mean(x$blq[x$dose == 3]),
+             se_dose1 = 100 * sqrt(mean(x$blq[x$dose == 1]) * (1 - mean(x$blq[x$dose == 1])) / sum(x$dose == 1)),
+             rep_min_dose1 = min(r1), rep_max_dose1 = max(r1))
+}))
 write.csv(blq, "results_summary/blq_by_time_designD.csv", row.names = FALSE)
 cat(sprintf("Design D BLQ by time after dose (%d replicates, %d obs, %.1f%% BLQ overall):\n",
             length(fs), nrow(d), 100 * mean(d$blq)))
-for (i in seq_len(nrow(blq))) cat(sprintf("  %6.0f h  n %5d  BLQ %4d  %5.1f%%\n",
-  blq$time_after_dose_h[i], blq$n[i], blq$n_blq[i], blq$pct_blq[i]))
+cat("  time      pooled (n)      dose 1   dose 2   dose 3   (n/dose)  dose-1 SE  dose-1 range over reps\n")
+for (i in seq_len(nrow(blq))) with(blq[i, ], cat(sprintf(
+  "  %6.0f h  %5.1f%% (%5d)  %6.1f%%  %6.1f%%  %6.1f%%   (%4d)    %4.2f      %4.1f - %4.1f%%\n",
+  time_after_dose_h, pct_blq, n, pct_blq_dose1, pct_blq_dose2, pct_blq_dose3, n_per_dose,
+  se_dose1, rep_min_dose1, rep_max_dose1)))
 cat("Wrote results_summary/blq_by_time_designD.csv\n")
