@@ -7,7 +7,8 @@ clinical model (R/16). Base central plasma volume 3.126 L only. Free drug collap
 target dominates, so each panel's time axis ends shortly after the full model falls below the
 0.001 ug/mL axis floor. Dotted line = 0.01 ug/mL, the end of R/18's comparison window.
 Bottom row: 3-cmt and 2-cmt / full on a linear axis (0.7-1.3, +/-10 % band), from day 1;
-vertical dotted line = where full falls below 0.01 ug/mL. Choi left out of the ratio row
+vertical dotted line = where full falls below 0.01 ug/mL; curves past it in faint grey
+(outside the comparison window). Reference line at 1.0 light grey, behind the curves. Choi left out of the ratio row
 (up to 1739 % off; it would flatten the lumped curves).
 Expected max |model/full - 1| (R/38, 3.126 L; day 1 while full > 0.01 ug/mL):
   3-cmt 0.1 / 0.5 / 1.3 %; 2-cmt 0.2 / 9.5 / 20.2 % at 6 / 60 / 210 mg.
@@ -80,13 +81,16 @@ for j, dose in enumerate(DOSES):
     ax.set_title(f"{dose} mg SC", fontsize=8, pad=4)
     # bottom row: model / full, lumped models only (Choi reaches 1739 %)
     rx.axhspan(1 - BAND, 1 + BAND, color="#e6e6e6", lw=0, zorder=0)
-    rx.axhline(1.0, color="black", lw=0.5, zorder=1)
+    rx.axhline(1.0, color="#b0b0b0", lw=0.4, zorder=0.5)   # light, behind the curves
     rx.axvline(t_cut, color="#999999", ls=":", lw=0.8, zorder=1)
-    k = [i for i, (t, c) in enumerate(zip(tf, cf)) if 1 <= t <= xmax and c > FLOOR]
+    # full weight inside R/18's window (day 1 to cutoff); faint grey past it, where no deviation is quoted
+    k_in = [i for i, (t, c) in enumerate(zip(tf, cf)) if 1 <= t <= t_cut]
+    k_out = [i for i, (t, c) in enumerate(zip(tf, cf)) if t_cut <= t <= xmax and c > FLOOR]
     for m in ("3-cmt", "2-cmt"):
         lab, col, ls, lw, z = STYLE[m]
         cm = prof[(dose, m)][1]
-        rx.plot([tf[i] for i in k], [cm[i] / cf[i] for i in k], color=col, ls=ls, lw=lw, zorder=z)
+        rx.plot([tf[i] for i in k_in], [cm[i] / cf[i] for i in k_in], color=col, ls=ls, lw=lw, zorder=z)
+        rx.plot([tf[i] for i in k_out], [cm[i] / cf[i] for i in k_out], color="#c8c8c8", ls=ls, lw=0.8, zorder=2)
     rx.set_ylim(*RATIO_LIM)
     rx.set_yticks([0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3])
     rx.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.1f}"))
