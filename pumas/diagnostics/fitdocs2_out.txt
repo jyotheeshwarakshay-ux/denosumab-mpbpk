@@ -1,0 +1,357 @@
+[Pumas licence banner removed]
+=================== fit (300 lines)
+Fit a statistical model.
+
+```
+fit(Histogram, data[, weight][, edges]; closed=:left[, nbins])
+```
+
+Fit a histogram to `data`.
+
+# Arguments
+
+  * `data`: either a vector (for a 1-dimensional histogram), or a tuple of vectors of equal length (for an *n*-dimensional histogram).
+  * `weight`: an optional `AbstractWeights` (of the same length as the data vectors), denoting the weight each observation contributes to the bin. If no weight vector is supplied, each observation has weight 1.
+  * `edges`: a vector (typically an `AbstractRange` object), or tuple of vectors, that gives the edges of the bins along each dimension. If no edges are provided, they are chosen so that approximately `nbins` bins of equal width are constructed along each dimension.
+
+!!! note
+    In most cases, the number of bins will be `nbins`. However, to ensure that the bins have equal width, more or fewer than `nbins` bins may be used.
+
+
+# Keyword arguments
+
+  * `closed`: if `:left` (the default), the bin intervals are left-closed [a,b); if `:right`, intervals are right-closed (a,b].
+  * `nbins`: if no `edges` argument is supplied, the approximate number of bins to use along each dimension (can be either a single integer, or a tuple of integers). If omitted, it is computed using Sturges's formula, i.e. `ceil(log2(length(n))) + 1` with `n` the number of data points.
+
+# Examples
+
+```julia
+# Univariate
+h = fit(Histogram, rand(100))
+h = fit(Histogram, rand(100), 0:0.1:1.0)
+h = fit(Histogram, rand(100), nbins=10)
+h = fit(Histogram, rand(100), weights(rand(100)), 0:0.1:1.0)
+h = fit(Histogram, [20], 0:20:100)
+h = fit(Histogram, [20], 0:20:100, closed=:right)
+
+# Multivariate
+h = fit(Histogram, (rand(100),rand(100)))
+h = fit(Histogram, (rand(100),rand(100)),nbins=10)
+```
+
+```
+fit(ZScoreTransform, X; dims=nothing, center=true, scale=true)
+```
+
+Fit standardization parameters to vector or matrix `X` and return a `ZScoreTransform` transformation object.
+
+# Keyword arguments
+
+  * `dims`: if `1` fit standardization parameters in column-wise fashion; if `2` fit in row-wise fashion. The default is `nothing`, which is equivalent to `dims=2` with a deprecation warning.
+  * `center`: if `true` (the default) center data so that its mean is zero.
+  * `scale`: if `true` (the default) scale the data so that its variance is equal to one.
+
+# Examples
+
+```jldoctest
+julia> using StatsBase
+
+julia> X = [0.0 -0.5 0.5; 0.0 1.0 2.0]
+2×3 Matrix{Float64}:
+ 0.0  -0.5  0.5
+ 0.0   1.0  2.0
+
+julia> dt = fit(ZScoreTransform, X, dims=2)
+ZScoreTransform{Float64, Vector{Float64}}(2, 2, [0.0, 1.0], [0.5, 1.0])
+
+julia> StatsBase.transform(dt, X)
+2×3 Matrix{Float64}:
+  0.0  -1.0  1.0
+ -1.0   0.0  1.0
+```
+
+```
+fit(UnitRangeTransform, X; dims=nothing, unit=true)
+```
+
+Fit a scaling parameters to vector or matrix `X` and return a `UnitRangeTransform` transformation object.
+
+# Keyword arguments
+
+  * `dims`: if `1` fit standardization parameters in column-wise fashion; if `2` fit in row-wise fashion. The default is `nothing`.
+  * `unit`: if `true` (the default) shift the minimum data to zero.
+
+# Examples
+
+```jldoctest
+julia> using StatsBase
+
+julia> X = [0.0 -0.5 0.5; 0.0 1.0 2.0]
+2×3 Matrix{Float64}:
+ 0.0  -0.5  0.5
+ 0.0   1.0  2.0
+
+julia> dt = fit(UnitRangeTransform, X, dims=2)
+UnitRangeTransform{Float64, Vector{Float64}}(2, 2, true, [-0.5, 0.0], [1.0, 0.5])
+
+julia> StatsBase.transform(dt, X)
+2×3 Matrix{Float64}:
+ 0.5  0.0  1.0
+ 0.0  0.5  1.0
+```
+
+```
+fit(D, args...)
+```
+
+Fit a distribution of type `D` to `args`.
+
+The fit function will choose a reasonable way to fit the distribution, which, in most cases, is maximum likelihood estimation. Note that this algorithm may change; for a function that will behave consistently across versions, see  `fit_mle`.
+
+By default, the fallback is [`fit_mle(D, args...)`](@ref); developers can change this default for a specific distribution type `D <: Distribution` by defining a `fit(::Type{D}, args...)` method.
+
+```
+fit(Mod::Type{<:StatisticalModel}, f::FormulaTerm, data, args...;
+    contrasts::Dict{Symbol}, kwargs...)
+```
+
+Convert tabular data into a numeric response vector and predictor matrix using the formula `f`, and then `fit` the specified model type, wrapping the result in a [`TableRegressionModel`](@ref) or [`TableStatisticalModel`](@ref) (as appropriate).
+
+This is intended as a backstop for modeling packages that implement model types that are subtypes of `StatsAPI.StatisticalModel` but do not explicitly support the full StatsModels terms-based interface.  Currently this works by creating a [`ModelFrame`](@ref) from the formula and data, and then converting this to a [`ModelMatrix`](@ref), but this is an internal implementation detail which may change in the near future.
+
+```
+fit(LinearModel, formula, data, allowrankdeficient=false;
+   [weights::FrequencyWeights], dropcollinear::Bool=true)
+fit(LinearModel, X::AbstractMatrix, y::AbstractVector;
+    weights::FrequencyWeights=fweights(similar(y, 0)), dropcollinear::Bool=true)
+```
+
+Fit a linear model to data.
+
+In the first method, `formula` must be a [StatsModels.jl `Formula` object](https://juliastats.org/StatsModels.jl/stable/formula/) and `data` a table (in the [Tables.jl](https://tables.juliadata.org/stable/) definition, e.g. a data frame). In the second method, `X` must be a matrix holding values of the independent variable(s) in columns (including if appropriate the intercept), and `y` must be a vector holding values of the dependent variable.
+
+The keyword argument `weights` can be a `FrequencyWeights` specifying frequency weights for observations. Such weights are equivalent to repeating each observation a number of times equal to its weight. Do note that this interpretation gives equal point estimates but different standard errors from analytical (a.k.a. inverse variance) weights and from probability (a.k.a. sampling) weights which are the default in some other software.
+
+`dropcollinear` controls whether or not `lm` accepts a model matrix which is less-than-full rank. If `true` (the default), only the first of each set of linearly-dependent columns is used. The coefficient for redundant linearly dependent columns is `0.0` and all associated statistics are set to `NaN`.
+
+```
+fit(GeneralizedLinearModel, formula, data,
+    distr::UnivariateDistribution, link::Link = canonicallink(d); <keyword arguments>)
+fit(GeneralizedLinearModel, X::AbstractMatrix, y::AbstractVector,
+    distr::UnivariateDistribution, link::Link = canonicallink(d); <keyword arguments>)
+```
+
+Fit a generalized linear model to data.
+
+In the first method, `formula` must be a [StatsModels.jl `Formula` object](https://juliastats.org/StatsModels.jl/stable/formula/) and `data` a table (in the [Tables.jl](https://tables.juliadata.org/stable/) definition, e.g. a data frame). In the second method, `X` must be a matrix holding values of the independent variable(s) in columns (including if appropriate the intercept), and `y` must be a vector holding values of the dependent variable. In both cases, `distr` must specify the distribution, and `link` may specify the link function (if omitted, it is taken to be the canonical link for `distr`; see [`Link`](@ref) for a list of built-in links).
+
+# Keyword Arguments
+
+  * `dropcollinear::Bool=true`: Controls whether or not `lm` accepts a model matrix which is less-than-full rank. If `true` (the default) the coefficient for redundant linearly dependent columns is `0.0` and all associated statistics are set to `NaN`. Typically from a set of linearly-dependent columns the last ones are identified as redundant (however, the exact selection of columns identified as redundant is not guaranteed).
+  * `dofit::Bool=true`: Determines whether model will be fit
+  * `weights::FrequencyWeights=fweights(similar(y, 0))`: Prior frequency (a.k.a. case) weights of observations. Such weights are equivalent to repeating each observation a number of times equal to its weight. Do note that this interpretation gives equal point estimates but different standard errors from analytical (a.k.a. inverse variance) weights and from probability (a.k.a. sampling) weights which are the default in some other software. Can be length 0 to indicate no weighting (default).
+  * `offset::Vector=similar(y,0)`: offset added to `Xβ` to form `eta`.  Can be of length 0
+  * `verbose::Bool=false`: Display convergence information for each iteration
+  * `maxiter::Integer=30`: Maximum number of iterations allowed to achieve convergence
+  * `atol::Real=1e-6`: Convergence is achieved when the relative change in deviance is less than `max(rtol*dev, atol)`.
+  * `rtol::Real=1e-6`: Convergence is achieved when the relative change in deviance is less than `max(rtol*dev, atol)`.
+  * `minstepfac::Real=0.001`: Minimum line step fraction. Must be between 0 and 1.
+  * `start::AbstractVector=nothing`: Starting values for beta. Should have the same length as the number of columns in the model matrix.
+
+```
+Distributions.fit(D, r::MLJBase.NumericRange)
+```
+
+Fit and return a distribution `d` of type `D` to the one-dimensional range `r`.
+
+Only types `D` in the table below are supported.
+
+The distribution `d` is constructed in two stages. First, a distributon `d0`, characterized by the conditions in the second column of the table, is fit to `r`. Then `d0` is truncated between `r.lower` and `r.upper` to obtain `d`.
+
+| Distribution type `D`                                                                        | Characterization of `d0`                                 |
+|:-------------------------------------------------------------------------------------------- |:-------------------------------------------------------- |
+| `Arcsine`, `Uniform`, `Biweight`, `Cosine`, `Epanechnikov`, `SymTriangularDist`, `Triweight` | `minimum(d) = r.lower`, `maximum(d) = r.upper`           |
+| `Normal`, `Gamma`, `InverseGaussian`, `Logistic`, `LogNormal`                                | `mean(d) = r.origin`, `std(d) = r.unit`                  |
+| `Cauchy`, `Gumbel`, `Laplace`, (`Normal`)                                                    | `Dist.location(d) = r.origin`, `Dist.scale(d)  = r.unit` |
+| `Poisson`                                                                                    | `Dist.mean(d) = r.unit`                                  |
+
+Here `Dist = Distributions`.
+
+```
+fit(KaplanMeier, times, status) -> KaplanMeier
+```
+
+Given a vector of times to events and a corresponding vector of indicators that denote whether each time is an observed event or is right censored, compute the Kaplan-Meier estimate of the survivor function.
+
+```
+fit(KaplanMeier, ets) -> KaplanMeier
+```
+
+Compute the Kaplan-Meier estimate of the survivor function from a vector of [`EventTime`](@ref) values.
+
+```
+fit(NelsonAalen, times, status) -> NelsonAalen
+```
+
+Given a vector of times to events and a corresponding vector of indicators that denote whether each time is an observed event or is right censored, compute the Nelson-Aalen estimate of the cumulative hazard rate function.
+
+```
+fit(NelsonAalen, ets) -> NelsonAalen
+```
+
+Compute the Nelson-Aalen estimate of the cumulative hazard rate function from a vector of [`EventTime`](@ref) values.
+
+```
+fit(::Type{CoxModel}, M::AbstractMatrix, y::AbstractVector; kwargs...)
+```
+
+Given a matrix `M` of predictors and a corresponding vector of events, compute the Cox proportional hazard model estimate of coefficients. Returns a `CoxModel` object.
+
+```
+fit(
+    fpm::Pumas.AbstractFittedPumasModel;
+    reset_optim::Bool = false,
+    verbose::Bool = true,
+    checkidentification::Bool = true,
+    ignore_numerical_error::Bool = true,
+    [diffeq_options::NamedTuple,]
+    [ensemblealg::SciMLBase.EnsembleAlgorithm,]
+)
+```
+
+Start a new fit where an old one left off.
+
+Both the fitted parameters and the fitted random effects from the fitted Pumas model `fpm` are used as starting values for the new `fit`.
+
+The state of the optimization algorithm can be reset by setting `reset_optim` to `true`.
+
+The other supported keyword arguments allow further customization of the fit in the same way as [`fit`](@ref fit(::PumasModel, ::Population, ::NamedTuple, ::LikelihoodApproximation)) for non-fitted Pumas model. By default, the fit uses the differential equation solver settings `diffeq_options` and the parallelization `ensemblealg` of the optimization that were used for fitting `fpm`.
+
+```
+fit(
+    model::PumasModel,
+    population::Population,
+    param::NamedTuple,
+    approx::Union{LikelihoodApproximation, MAP};
+    init_randeffs::Union{Nothing,NamedTuple,Vector{<:NamedTuple}} = nothing,
+    optim_alg = Optim.BFGS(linesearch = LineSearches.BackTracking(), initial_stepnorm = 1.0),
+    optim_options::NamedTuple = (;),
+    optimize_fn = nothing,
+    constantcoef::Tuple = (),
+    ensemblealg::SciMLBase.EnsembleAlgorithm = EnsembleThreads(),
+    diffeq_options::NamedTuple = (;),
+    checkidentification::Bool = true,
+    verbose::Bool = true,
+    ignore_numerical_error::Bool = true,
+  )
+```
+
+Fit the Pumas model `model` to the dataset `population` with starting values `param` using the estimation method `approx`. Currently supported values for the `approx` argument are `FO`, `FOCE`, `LaplaceI`, `NaivePooled`, and `BayesMCMC`. See the online documentation for more details about the different methods.
+
+To control the optimization procedure for finding population parameters (fixed effects), use the `optim_alg` and `optim_options` keyword arguments. In previous versions of Pumas the argument `optimize_fn` was used, but is now discouraged and will be removed in a later version of Pumas. These options control the optimization all `approx` methods except `BayesMCMC`. The default optimization function uses the quasi-Newton routine `BFGS` method from the `Optim` package. It can be changed by setting the `optim_alg` to an algorithm implemented in Optim.jl as long as it does not use second order derivatives. Optimization specific options can be passed in using the `optim_options` keyword and has to be a NamedTuple with names and values that match the `Optim.Options` type. For example, the optimization trace can be disabled and the algorithm can be changed to L-BFGS by passing `optim_alg=Optim.LBFGS(), optim_options = (; show_trace=false)` to `fit`. See `Optim` for more details.
+
+It is possible to fix one or more parameters of the fit by passing a Tuple of Symbols as the `constantcoef` argument with elements corresponding to the names of the fixed parameters, e.g. `constantcoef=(:σ,)`.
+
+When models include an `@random` block and fitting with `NaivePooled` is requested, it is required that the user sets all variability parameters to zero with `constantcoef` such that these can be ignored in the optimization, e.g. `constantcoef = (:Ω,)` while overwriting the corresponding values in `param` with `(; init_params..., Ω = zeros(3, 3))`.
+
+Starting values of the random effects can be provided with `init_randeffs`. If `init_randeffs` is set to `nothing` (the default), then the random effects are initialized with [`center_randeffs(model, population, param)`](@ref) as central points of the subjects' random effect distributions for the initial parameter values `param`.
+
+If `init_randeffs` is a `NamedTuple`, then these values are used as initial random effects for all subjects. Alternatively, `init_randeffs` can be set to a vector of `NamedTuple`s with starting values for each subject.
+
+Parallelization of the optimization is supported for most estimation methods via the ensemble interface of DifferentialEquations.jl. Currently, the only supported options are:
+
+  * `EnsembleThreads()`: the default. Accelerate fits by using multiple threads.
+  * `EnsembleSerial()`: fit using a single thread.
+  * `EnsembleDistributed()`: fit by using multiple worker processes.
+
+The `fit` function will check if any gradients and throw an exception if any of the elements are exactly zero unless `checkidentification` is set to `false`.
+
+Further keyword arguments can be passed via the `diffeq_options` argument. This allows for passing arguments to the differential equations solver such as `alg`, `abstol`, and `reltol`. The default values for these are `AutoVern7(Rodas5P(autodiff=true))`, `1e-12`, and `1e-8` respectively. See the DifferentialEquations.jl documentation for more details.
+
+The keyword `verbose` controls if info statements about initial evaluations of the loglikelihood function and gradient should be printed or not. Defaults to true.
+
+Since the numerical optimization routine can sometimes visit extreme regions of the parameter space during it's exploration we automatically handle the situation where the input parameters result in errors when solving the dynamical system. This allows the algorithm to recover and continue in many situations that would have otherwise stalled early. Sometimes, it is useful to turn this error handling off when debugging a model fit, and this can be done by setting `ignore_numerical_error = false`.
+
+```
+fit(
+  model::PumasModel,
+  data::Population,
+  param::NamedTuple,
+  alg::BayesMCMC,
+)
+```
+
+Samples from the posterior distribution of the `model`'s population and subject-specific parameters given the observations in `data` using the Hamiltonian Monte Carlo (HMC) based No-U-Turn Sampler (NUTS) algorithm. The MCMC sampler is initialized starting from `param` for the population parameters. The subject-specific parameters are also appropriately initialized. The Bayesian inference algorithm's options are passed in the `alg` struct. Run `?BayesMCMC` for more details on the options that can be set.
+
+```
+fit(
+  model::PumasEMModel,
+  population::Population,
+  param::NamedTuple,
+  approx::Union{SAEM,LaplaceI};
+  diffeq_options::NamedTuple = NamedTuple(),
+  ensemblealg = EnsembleThreads(),
+  rng = default_rng()
+)
+```
+
+Fit the `PumasEMModel` to the dataset `population` using the initial values specified in `param`. The supported methods for the `approx` argument are currently `SAEM` and `LaplaceI`. See the online documentation for more details about these two methods.
+
+When fitting with `SAEM` the variance terms of the random effects (`Ω`) and the dispersion parameters for the error model (`σ`) are initialized to the identity matrix or `1` as appropriate. They may also be specified. With SAEM, it is recommended to choose an init larger than the true values to facilitate exploration of the parameter space and avoid getting trapped in local optima early. Currently `LaplaceI` fits with a `PumasEMModel` require `Ω` to be diagonal.
+
+Options for `ensemblealg` are `EnsembleSerial()` and `EnsembleThreads()` (the default). The fit will be parallel if `ensemblealg == EnsembleThreads()`.
+
+=================== LaplaceI (21 lines)
+No documentation found for public symbol.
+
+# Summary
+
+```
+struct LaplaceI{A, O<:Optim.Options}
+```
+
+# Fields
+
+```
+optim_alg               :: A
+optim_options           :: O<:Optim.Options
+randeffs_initialization :: Pumas.RandeffsInitialization.T
+```
+
+# Supertype Hierarchy
+
+```
+LaplaceI{A, O<:Optim.Options} <: Pumas.LikelihoodApproximation <: Any
+```
+
+=================== empirical_bayes (29 lines)
+```
+empirical_bayes(
+  model::PumasModel,
+  data::Union{AbstractSubject, Population},
+  param::NamedTuple,
+  approx::LikelihoodApproximation;
+  diffeq_options::NamedTuple = NamedTuple(),
+)
+```
+
+Return sampled random effects or empirical bayes estimates. The empirical bayes estimates will be obtained using the `LaplaceI` approximation regardless of the value of the `approx` argument except for `NaivePooled` where an empty `NamedTuple` is returned.
+
+```
+empirical_bayes(
+  fpm::FittedPumasModel,
+  data::Union{Subject, Population};
+  [diffeq_options::NamedTuple],
+)
+```
+
+Return empirical bayes estimates for a fitted model, `fpm`, when applied to `data`.
+
+```
+empirical_bayes(fpm::Pumas.FittedPumasModel)
+empirical_bayes(fpm::Pumas.FittedPumasEMModel)
+empirical_bayes(insp::Pumas.FittedPumasModelInspection)
+```
+
+Return sampled random effects or empirical bayes estimates from a fit or model inspection. If the model was estimated with the `FO` likelihood approximation methods the empirical bayes estimates will be obtained using the `LaplaceI` approximation. If either `FOCE` or `LaplaceI` was used the final empirical bayes estimates will be returned. If `Pumas.SAEM` was used to fit the empirical bayes estimates are obtained using the `LaplaceI` approximation.
+

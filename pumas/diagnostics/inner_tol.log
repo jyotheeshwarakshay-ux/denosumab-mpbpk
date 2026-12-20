@@ -1,0 +1,86 @@
+[Pumas licence banner removed]
+┌ Warning: Variable `ipred` is defined in the `@derived` block using `=` and hence `ipred` is not used for model fitting but only returned when simulating:
+│ If `ipred` is a random variable, it must be defined in the `@derived` block using `~`;
+│ if `ipred` should be returned when simulating, it should be defined in the `@observed` block using `=`;
+│ if `ipred` is an intermediate quantity that should not be returned when simulating, it should be defined using `:=`.
+└ @ Pumas none:2351
+threads = 4
+
+--- What we rely on (LaplaceI has no written docstring) ---
+No documentation found for public symbol.
+# Summary
+```
+struct LaplaceI{A, O<:Optim.Options}
+```
+# Fields
+```
+optim_alg               :: A
+optim_options           :: O<:Optim.Options
+randeffs_initialization :: Pumas.RandeffsInitialization.T
+```
+# Supertype Hierarchy
+```
+LaplaceI{A, O<:Optim.Options} <: Pumas.LikelihoodApproximation <: Any
+```
+
+method: LaplaceI(; optim_alg, optim_options, randeffs_initialization) @ Pumas none:74   kwargs: [:optim_alg, :optim_options, :randeffs_initialization]
+method: LaplaceI(optim_alg::A, optim_options::O, randeffs_initialization::Pumas.RandeffsInitialization.T) where {A, O<:Options} @ Pumas none:70   kwargs: Symbol[]
+RandeffsInitialization values: (Pumas.RandeffsInitialization.Center, Pumas.RandeffsInitialization.PreviousOrth, Pumas.RandeffsInitialization.CenterOrPreviousOrth)
+
+[default LaplaceI()] optim_alg = Optim.NewtonTrustRegion{Float64}(1.0, 100.0, 0.0, 0.1, 0.25, 0.75, false)
+  optim_options = Optim.Options(x_abstol = 0.0, x_reltol = 0.0, f_abstol = 0.0, f_reltol = 0.0, g_abstol = 1.0e-5, outer_x_abstol = 0.0, outer_x_reltol = 0.0, outer_f_abstol = 0.0, outer_f_reltol = 0.0, outer_g_abstol = 1.0e-8, f_calls_limit = 0, g_calls_limit = 0, h_calls_limit = 0, allow_f_increases = false, allow_outer_f_increases = true, successive_f_tol = 1, iterations = 1000, outer_iterations = 1000, store_trace = false, trace_simplex = false, show_trace = false, extended_trace = false, show_warnings = true, show_every = 1, time_limit = NaN, )
+
+  randeffs_initialization = PreviousOrth
+
+[g_abstol=1e-10, iterations=1000] optim_alg = Optim.NewtonTrustRegion{Float64}(1.0, 100.0, 0.0, 0.1, 0.25, 0.75, false)
+  optim_options = Optim.Options(x_abstol = 0.0, x_reltol = 0.0, f_abstol = 0.0, f_reltol = 0.0, g_abstol = 1.0e-5, outer_x_abstol = 0.0, outer_x_reltol = 0.0, outer_f_abstol = 0.0, outer_f_reltol = 0.0, outer_g_abstol = 1.0e-8, f_calls_limit = 0, g_calls_limit = 0, h_calls_limit = 0, allow_f_increases = false, allow_outer_f_increases = true, successive_f_tol = 1, iterations = 1000, outer_iterations = 1000, store_trace = false, trace_simplex = false, show_trace = false, extended_trace = false, show_warnings = true, show_every = 1, time_limit = NaN, )
+
+  randeffs_initialization = PreviousOrth
+
+[randeffs_initialization=Center] optim_alg = Optim.NewtonTrustRegion{Float64}(1.0, 100.0, 0.0, 0.1, 0.25, 0.75, false)
+  optim_options = Optim.Options(x_abstol = 0.0, x_reltol = 0.0, f_abstol = 0.0, f_reltol = 0.0, g_abstol = 1.0e-5, outer_x_abstol = 0.0, outer_x_reltol = 0.0, outer_f_abstol = 0.0, outer_f_reltol = 0.0, outer_g_abstol = 1.0e-8, f_calls_limit = 0, g_calls_limit = 0, h_calls_limit = 0, allow_f_increases = false, allow_outer_f_increases = true, successive_f_tol = 1, iterations = 1000, outer_iterations = 1000, store_trace = false, trace_simplex = false, show_trace = false, extended_trace = false, show_warnings = true, show_every = 1, time_limit = NaN, )
+
+  randeffs_initialization = Center
+
+=== default LaplaceI() ===
+f0 = 3797.085376708429   (20.1 s)
+  h = -1e-02   f = 3800.1400942639325   Δf = +3.054718e+00   (19.4 s)
+  h = -1e-04   f = 3798.4665276504493   Δf = +1.381151e+00   (20.4 s)
+  h = -1e-06   f = 3796.82924006432   Δf = -2.561366e-01   (20.8 s)
+  h = +1e-06   f = 3797.2737078928812   Δf = +1.883312e-01   (19.9 s)
+  h = +1e-04   f = 3798.4389058688   Δf = +1.353529e+00   (20.3 s)
+  h = +1e-02   f = 3799.9423015537645   Δf = +2.856925e+00   (20.3 s)
+  |h| = 1e-06   symmetric part -3.390273e-02   antisymmetric part +2.222339e-01   central slope +2.222339e+05
+  |h| = 1e-04   symmetric part +1.367340e+00   antisymmetric part -1.381089e-02   central slope -1.381089e+02
+  |h| = 1e-02   symmetric part +2.955821e+00   antisymmetric part -9.889636e-02   central slope -9.889636e+00
+  ratio symmetric(1e-4)/symmetric(1e-6) = -40.33   (quadratic => 1e4, |h| => 1e2, sqrt => 10)
+  wall time per objective eval: mean 20.2 s, min 19.4, max 20.8
+
+=== g_abstol=1e-10, iterations=1000 ===
+f0 = 3797.085376708429   (20.2 s)
+  h = -1e-02   f = 3800.1400942639325   Δf = +3.054718e+00   (19.1 s)
+  h = -1e-04   f = 3798.4665276504493   Δf = +1.381151e+00   (21.0 s)
+  h = -1e-06   f = 3796.82924006432   Δf = -2.561366e-01   (20.5 s)
+  h = +1e-06   f = 3797.2737078928812   Δf = +1.883312e-01   (20.9 s)
+  h = +1e-04   f = 3798.4389058688   Δf = +1.353529e+00   (20.6 s)
+  h = +1e-02   f = 3799.9423015537645   Δf = +2.856925e+00   (19.5 s)
+  |h| = 1e-06   symmetric part -3.390273e-02   antisymmetric part +2.222339e-01   central slope +2.222339e+05
+  |h| = 1e-04   symmetric part +1.367340e+00   antisymmetric part -1.381089e-02   central slope -1.381089e+02
+  |h| = 1e-02   symmetric part +2.955821e+00   antisymmetric part -9.889636e-02   central slope -9.889636e+00
+  ratio symmetric(1e-4)/symmetric(1e-6) = -40.33   (quadratic => 1e4, |h| => 1e2, sqrt => 10)
+  wall time per objective eval: mean 20.3 s, min 19.1, max 21.0
+
+=== randeffs_initialization=Center ===
+f0 = 3797.085376708429   (19.9 s)
+  h = -1e-02   f = 3800.1400942639325   Δf = +3.054718e+00   (18.7 s)
+  h = -1e-04   f = 3798.4665276504493   Δf = +1.381151e+00   (20.1 s)
+  h = -1e-06   f = 3796.82924006432   Δf = -2.561366e-01   (20.3 s)
+  h = +1e-06   f = 3797.2737078928812   Δf = +1.883312e-01   (19.7 s)
+  h = +1e-04   f = 3798.4389058688   Δf = +1.353529e+00   (21.4 s)
+  h = +1e-02   f = 3799.9423015537645   Δf = +2.856925e+00   (19.7 s)
+  |h| = 1e-06   symmetric part -3.390273e-02   antisymmetric part +2.222339e-01   central slope +2.222339e+05
+  |h| = 1e-04   symmetric part +1.367340e+00   antisymmetric part -1.381089e-02   central slope -1.381089e+02
+  |h| = 1e-02   symmetric part +2.955821e+00   antisymmetric part -9.889636e-02   central slope -9.889636e+00
+  ratio symmetric(1e-4)/symmetric(1e-6) = -40.33   (quadratic => 1e4, |h| => 1e2, sqrt => 10)
+  wall time per objective eval: mean 20.0 s, min 18.7, max 21.4
+exit 0

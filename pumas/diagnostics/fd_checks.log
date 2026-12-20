@@ -1,0 +1,41 @@
+[Pumas licence banner removed]
+┌ Warning: Variable `ipred` is defined in the `@derived` block using `=` and hence `ipred` is not used for model fitting but only returned when simulating:
+│ If `ipred` is a random variable, it must be defined in the `@derived` block using `~`;
+│ if `ipred` should be returned when simulating, it should be defined in the `@observed` block using `=`;
+│ if `ipred` is an intermediate quantity that should not be returned when simulating, it should be defined using `:=`.
+└ @ Pumas none:2351
+threads = 4
+subjects = 80  obs = 1920
+param = (tvka = 0.00831308152499118, tvvc = 1.678205976892925, tvvp = 6.122640623447299, tvcl = 0.005796229415084372, tvq = 0.2, tvkint = 0.020396830254861054, tvkss = 0.5506492340902763, tvksyn = 0.009154598017356245, tvr0 = 13.548312168098333, Omega = [0.42859552658819655 0.0 0.0 0.0 0.0 0.0 0.0 0.0; 0.0 0.20342876448441363 0.0 0.0 0.0 0.0 0.0 0.0; 0.0 0.0 0.021327717620853916 0.0 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.056898978747232064 0.0 0.0 0.0 0.0; 0.0 0.0 0.0 0.0 0.007233494077129115 0.0 0.0 0.0; 0.0 0.0 0.0 0.0 0.0 0.2873865461508221 0.0 0.0; 0.0 0.0 0.0 0.0 0.0 0.0 0.05249576675041094 0.0; 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.7665892424908377], sig_add = 0.7339478750750821, sig_prop = 0.07218255051916914)
+documented loglikelihood at estimate = -3797.085376708429
+typeof(_to_constantcoef_model result) = Tuple
+transform keys = (:tvka, :tvvc, :tvvp, :tvcl, :tvq, :tvkint, :tvkss, :tvksyn, :tvr0, :Omega, :sig_add, :sig_prop)
+  tvka => as(Real, 0.0, ∞)
+  tvvc => as(Real, 0.0, ∞)
+  tvvp => as(Real, 0.0, ∞)
+  tvcl => as(Real, 0.0, ∞)
+  tvq => TransformVariables.Constant{Float64}(0.2)
+  tvkint => as(Real, 0.0, ∞)
+  tvkss => as(Real, 0.0, ∞)
+  tvksyn => as(Real, 0.0, ∞)
+  tvr0 => as(Real, 0.0, ∞)
+  Omega => Pumas.PDiagTransform(8)
+  sig_add => as(Real, 0.0, ∞)
+  sig_prop => as(Real, 0.0, ∞)
+vparam length = 18
+diffeq option keys = (:ss_abstol, :ss_reltol, :ss_maxiters, :abstol, :reltol, :alg, :continuity)
+gradient call: 149.8 s, returned 3797.085346769458
+gradient tvcl = 183375.12620578412
+EBEs updated in place by gradient call: max|ebe| = 2.799036831730143
+
+-- A/C. Steps on CL, EBE start = EBEs from gradient call (as in the previous run)
+f0 = 3797.0853800201444   (previous run: 3797.0853800201444, identical = true)
+CL x 0.9999: f = 3798.4664860650746  Δf = 1.3811060449302204  Δlog(CL) = -0.00010000500033324755  slope = -13810.369884785245
+CL x 1.0001: f = 3798.439618535587  Δf = 1.3542385154428302  Δlog(CL) = 9.999500033330833e-5  slope = 13543.062262401269
+CL x 1.000001: f = 3797.2344496283094  Δf = 0.14906960816506398  Δlog(CL) = 9.999995000953277e-7  slope = 149069.68268569486
+
+-- B. Repeatability, EBE start = zeros, twice
+run 1 = 3797.085376708429
+run 2 = 3797.085376708429
+bit-identical: true   difference: 0.0   vs warm-start f0: -3.3117153179773595e-6
+exit 0
