@@ -1,0 +1,7 @@
+"job","start","n","median_kss","median_bias_pct","n_stuck","n_selected_higher_kss","n_selected_from_low","source"
+"A_M1","random",20,2.2555220928831,44.5847495437881,0,NA,NA,"results/step6b_v2 (kss_R29)"
+"A_M1","low_0.78",20,1.76707558950912,13.2740762505846,1,NA,NA,"results/step6b_v2_lowstart (kss_LOW)"
+"A_M1","selected",20,2.21704283927138,42.118130722524,NA,12,7,"results_summary/step6b_best_estimates.csv (KSS)"
+"D_OR","random",20,2.4281150766394,55.6484023486798,1,NA,NA,"results/step6b_v2 (kss_R29)"
+"D_OR","low_0.78",20,1.78378518520454,14.3452041797785,0,NA,NA,"results/step6b_v2_lowstart (kss_LOW)"
+"D_OR","selected",20,2.19271069081289,40.5583776162109,NA,14,9,"results_summary/step6b_best_estimates.csv (KSS)"

@@ -13,9 +13,12 @@ vertical dotted line = where full falls below 0.01 ug/mL; curves past it in fain
 Expected max |model/full - 1| (R/38, 3.126 L; day 1 while full > 0.01 ug/mL):
   3-cmt 0.1 / 0.5 / 1.3 %; 2-cmt 0.2 / 9.5 / 20.2 % at 6 / 60 / 210 mg.
 Run from the project root: ~/pharmacometrics/.venv/bin/python figures/fig_lumping_profiles.py
+With --jpkpd: figures/jpkpd/Fig2.eps (+ preview PNG), 174 mm wide, height in proportion, Arial,
+smallest text 8 pt (figures/_jpkpd.py); the PNG above is not written.
 """
 import csv
 import math
+import sys
 from collections import defaultdict
 
 import matplotlib
@@ -24,6 +27,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, NullFormatter
 
+JPKPD = "--jpkpd" in sys.argv   # Springer JPKPD artwork (figures/_jpkpd.py)
+FS = 8 if JPKPD else 7          # smallest lettering
+W, H = (174 / 25.4, 4.8 * 174 / 25.4 / 7.2) if JPKPD else (7.2, 4.8)
 PROFILE = "results_summary/lumping_profiles.csv"
 DEV = "results_summary/lumping_deviation.csv"
 OUT = "figures/fig_lumping_profiles.png"
@@ -51,9 +57,12 @@ with open(DEV, newline="") as f:
     dev = {(r["model"], int(r["dose_mg"])): r for r in csv.DictReader(f)
            if math.isclose(float(r["plasma_L"]), float(PLASMA))}
 
-plt.rcParams.update({"font.size": 7, "font.family": "sans-serif", "axes.linewidth": 0.6,
+plt.rcParams.update({"font.size": FS, "font.family": "sans-serif", "axes.linewidth": 0.6,
                      "xtick.major.width": 0.6, "ytick.major.width": 0.6, "ytick.minor.width": 0.4})
-fig, grid = plt.subplots(2, 3, figsize=(7.2, 4.8), sharex="col",
+if JPKPD:
+    import _jpkpd
+    plt.rcParams.update(_jpkpd.RC)
+fig, grid = plt.subplots(2, 3, figsize=(W, H), sharex="col",
                          gridspec_kw={"height_ratios": [1.45, 1]})
 top, bot = grid[0], grid[1]
 RATIO_LIM, BAND = (0.7, 1.3), 0.10
@@ -97,22 +106,25 @@ for j, dose in enumerate(DOSES):
     if j > 0:
         rx.tick_params(labelleft=False)
     rx.set_xlabel("Time (days)")
-    rx.text(t_cut, RATIO_LIM[1], " cutoff", ha="left", va="top", fontsize=7, color="#777777")
+    rx.text(t_cut, RATIO_LIM[1], " cutoff", ha="left", va="top", fontsize=FS, color="#777777")
     for a in (ax, rx):
         for sp in ("top", "right"):
             a.spines[sp].set_visible(False)
 top[0].set_ylabel("Free plasma denosumab (\u00b5g/mL)")
 bot[0].set_ylabel("Lumped / full PBPK")
 top[0].text(top[0].get_xlim()[1], CUTOFF * 1.12, "comparison cutoff", ha="right", va="bottom",
-            fontsize=7, color="#777777")
+            fontsize=FS, color="#777777")
 bot[0].text(0.98 * bot[0].get_xlim()[1], 1 - BAND - 0.015, "\u00b110%", ha="right", va="top",
-            fontsize=7, color="#777777")
+            fontsize=FS, color="#777777")
 h, l = top[0].get_legend_handles_labels()
-fig.legend(h, l, loc="upper center", ncol=4, frameon=False, fontsize=7, handlelength=2.6,
+fig.legend(h, l, loc="upper center", ncol=4, frameon=False, fontsize=FS, handlelength=2.6,
            bbox_to_anchor=(0.5, 1.0))
-fig.tight_layout(pad=0.4, rect=(0, 0, 1, 0.955))
+fig.tight_layout(pad=0.4, rect=(0, 0, 1, 0.94 if JPKPD else 0.955))
 fig.align_ylabels(grid[:, 0])
-fig.savefig(OUT, dpi=400)
+if JPKPD:
+    _jpkpd.save(fig, "Fig2", 174)
+else:
+    fig.savefig(OUT, dpi=400)
 
 # console check: deviation per panel, from R/38's table and recomputed from the profiles
 print(f"Max |model/full - 1| per panel (plasma {PLASMA} L; day 1 while full > {CUTOFF} ug/mL):")
@@ -133,4 +145,5 @@ for dose in DOSES:
                      + ("" if same else " [profile recompute differs]"))
     print(f"  {dose:3d} mg (window to day {max(tf[i] for i in w):5.1f}): " + " | ".join(parts))
 print("All lumped deviations match R/38." if ok else "WARNING: deviations differ from R/38.")
-print("Wrote", OUT)
+if not JPKPD:
+    print("Wrote", OUT)
