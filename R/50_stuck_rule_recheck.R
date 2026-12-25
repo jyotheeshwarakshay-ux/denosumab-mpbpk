@@ -14,7 +14,8 @@
 #   Per arm: starts stuck under old vs new rule, trials with both starts
 #   stuck (new), and every trial whose selected fit changes (old vs new
 #   start, Kss, OFV).
-#   Output: results_summary/stuck_rule_recheck.txt.
+#   Output: results_summary/stuck_rule_recheck.txt and
+#   results_summary/stuck_rule_recheck.csv (per arm x trial flags, both rules).
 #   USAGE (project root): Rscript R/50_stuck_rule_recheck.R
 # ===========================================================================
 
@@ -32,7 +33,7 @@ pick_new <- function(a, b, sa, sb) { lo <- if (b$objf < a$objf) "LOW" else "R29"
 best <- read.csv("results_summary/step6b_best_estimates.csv")
 L <- sprintf("Stuck-rule re-check (R/50), %s. OLD = R/33 Kss-only test; NEW = every omega and sigma |log(final/start)| < 0.01.",
              format(Sys.time(), "%d %b %Y %H:%M"))
-tot <- 0
+tot <- 0; all_x <- list()
 for (arm in ARMS) {
   bb <- best[best$job == arm, ]; bb <- bb[order(bb$rep), ]; stopifnot(identical(bb$rep, 1:20))
   rows <- lapply(1:20, function(rep) {
@@ -47,7 +48,7 @@ for (arm in ARMS) {
                kss_old = f[[b$chosen_start]]$est[["lkss"]], ofv_old = f[[b$chosen_start]]$objf,
                kss_new = if (is.na(pn)) NA else f[[pn]]$est[["lkss"]], ofv_new = if (is.na(pn)) NA else f[[pn]]$objf)
   })
-  x <- do.call(rbind, rows)
+  x <- do.call(rbind, rows); all_x[[arm]] <- cbind(arm = arm, x)
   ch <- x[is.na(x$sel_new) | x$sel_new != x$sel_old, ]; tot <- tot + nrow(ch)
   both <- x$trial[x$new_R29 & x$new_LOW]
   L <- c(L, "", arm,
@@ -66,4 +67,5 @@ for (arm in ARMS) {
 }
 L <- c(L, "", sprintf("Total selected-fit changes across the 4 arms: %d", tot))
 writeLines(L); writeLines(L, "results_summary/stuck_rule_recheck.txt")
-cat("Wrote results_summary/stuck_rule_recheck.txt\n")
+write.csv(do.call(rbind, all_x), "results_summary/stuck_rule_recheck.csv", row.names = FALSE)
+cat("Wrote results_summary/stuck_rule_recheck.txt and stuck_rule_recheck.csv\n")

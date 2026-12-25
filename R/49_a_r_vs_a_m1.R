@@ -25,8 +25,10 @@
 #     shortfall = selected-fit OFV - lowest grid OFV of the profile (A_R:
 #     kss_profile_a_r_grid.csv; A_M1: kss_profile_arms_grid.csv); trials
 #     with shortfall > 3.84 listed with selected and profile-maximum Kss;
-#     trials with BOTH starts stuck (R/33 rule); stuck starts excluded
-#     (A_R: column "excluded" in a_r_estimates.csv), A_M1 and A_R.
+#     trials with BOTH starts stuck; stuck starts excluded. One stuck
+#     definition for both arms (NEW rule: every omega and sigma at start):
+#     A_R from a_r_estimates.csv (R/47), A_M1 from
+#     results_summary/stuck_rule_recheck.csv (R/50).
 #   Output: results_summary/a_r_vs_a_m1.csv (per trial),
 #           results_summary/step6f_rankl_summary.txt.
 #   USAGE (project root): Rscript R/49_a_r_vs_a_m1.R
@@ -51,9 +53,11 @@ st_ar <- data.frame(trial = 1:20,
   stuck_R29 = ea$stuck[ea$start == "R29"][order(ea$trial[ea$start == "R29"])],
   stuck_LOW = ea$stuck[ea$start == "LOW"][order(ea$trial[ea$start == "LOW"])])
 bm <- read.csv("results_summary/step6b_best_estimates.csv"); bm <- bm[bm$job == "A_M1", ]; bm <- bm[order(bm$rep), ]
+rc <- read.csv("results_summary/stuck_rule_recheck.csv"); rc <- rc[rc$arm == "A_M1", ]; rc <- rc[order(rc$trial), ]
+stopifnot(identical(rc$trial, 1:20), all(rc$sel_new == bm$chosen_start))   # NEW rule keeps A_M1 selection
 st_am <- data.frame(trial = bm$rep, ofv_R29 = bm$objf_R29, ofv_LOW = bm$objf_LOW,
-                    stuck_R29 = bm$stuck_R29, stuck_LOW = bm$stuck_LOW)
-stopifnot(identical(st_am$trial, 1:20))
+                    stuck_R29 = rc$new_R29, stuck_LOW = rc$new_LOW)   # NEW stuck rule (R/50), as A_R (R/47)
+stopifnot(identical(st_am$trial, 1:20), "stuck_kss_old" %in% names(ea))   # a_r_estimates.csv from new-rule R/47
 grid_min <- function(f, arm) { g <- read.csv(f, check.names = FALSE); g <- g[g$arm == arm, ]; g <- g[order(g$trial), ]
   stopifnot(identical(g$trial, 1:20)); data.frame(ofv_sel = g$ofv_selected,
   ofv_grid_min = apply(g[, grep("^OFV_kss", names(g))], 1, min, na.rm = TRUE)) }
@@ -107,10 +111,10 @@ L <- c(L, "", "Paired (by trial)",
   sprintf("  median |log(Kss_max / 1.56)|: A_M1 %.4f, A_R %.4f", median(w$abslog_A_M1), median(w$abslog_A_R)),
   sprintf("  interval width A_R / A_M1: median ratio %.4f; A_R narrower in %d of 20 (wider %d); sign test p = %.3g",
           median(w$width_ratio), wl, wh, sp(wl, wl + wh)))
-ex_am <- sum(xor(st_am$stuck_R29, st_am$stuck_LOW)); ex_ar <- sum(ea$excluded)   # stuck start dropped (R/33)
+ex_am <- sum(xor(st_am$stuck_R29, st_am$stuck_LOW)); ex_ar <- sum(ea$excluded)   # stuck start dropped (NEW rule)
 stopifnot(ex_ar == sum(xor(st_ar$stuck_R29, st_ar$stuck_LOW)))
 L <- c(L, "", "Fit diagnostics",
-  sprintf("  stuck starts excluded (other start used, R/33): A_M1 %d, A_R %d (of 40 fits each)", ex_am, ex_ar))
+  sprintf("  stuck starts excluded (NEW rule: all omegas+sigmas at start; other start used): A_M1 %d, A_R %d (of 40 fits each)", ex_am, ex_ar))
 for (a in c("A_M1", "A_R")) {
   g <- w[[paste0("start_gap_", a)]]; s <- w[[paste0("shortfall_", a)]]; bs <- w[[paste0("both_stuck_", a)]]
   fl <- which(s > CRIT_SF)
