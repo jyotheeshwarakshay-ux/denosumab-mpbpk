@@ -1,0 +1,31 @@
+Stuck-rule re-check (R/50), 26 Dec 2026 02:21. OLD = R/33 Kss-only test; NEW = every omega and sigma |log(final/start)| < 0.01.
+
+A_M1
+  starts stuck: OLD 1 (R29 0, LOW 1); NEW 1 (R29 0, LOW 1)
+  stuck under OLD: trial 6 LOW
+  stuck under NEW: trial 6 LOW
+  trials with BOTH starts stuck (NEW): none
+  selected fit changes: 0
+
+D_OR
+  starts stuck: OLD 1 (R29 1, LOW 0); NEW 0 (R29 0, LOW 0)
+  stuck under OLD: trial 17 R29
+  stuck under NEW: none
+  trials with BOTH starts stuck (NEW): none
+  selected fit changes: 0
+
+D_M5
+  starts stuck: OLD 1 (R29 1, LOW 0); NEW 0 (R29 0, LOW 0)
+  stuck under OLD: trial 10 R29
+  stuck under NEW: none
+  trials with BOTH starts stuck (NEW): none
+  selected fit changes: 0
+
+D_M1
+  starts stuck: OLD 1 (R29 0, LOW 1); NEW 0 (R29 0, LOW 0)
+  stuck under OLD: trial 11 LOW
+  stuck under NEW: none
+  trials with BOTH starts stuck (NEW): none
+  selected fit changes: 0
+
+Total selected-fit changes across the 4 arms: 0

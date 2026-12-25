@@ -14,16 +14,18 @@
 #   STARTS (as R/29 / R/32): seed 900000 + rep; structural x exp(U(-0.4,
 #   0.4)), Kss x exp(U(-0.7, 0.7)) = "R29"; "LOW" = same draws but Kss =
 #   0.5 x truth = 0.78. Omega/sigma starts = ini (truth; prop.rtot 0.15).
-#   Selection (R/33): STUCK if |log(Kss_est / Kss_start)| < 0.01; if exactly
-#   one start is stuck use the other, else the lower OFV.
+#   Selection: STUCK = every omega and sigma within |log(final/start)| <
+#   0.01 of its start (ini). Lower OFV, unless that fit is STUCK, then the
+#   other start. (Replaces R/33's Kss-only test; old flag kept as
+#   stuck_kss_old.)
 #   Output: results/step6f_rankl_arm/A_R_rep<NNN>_<R29|LOW>.rds +
 #   progress.log; reruns skip finished fits.
 #   MODES: trial1 = trial 1, both starts (timing); all = trials 1-20 x 2
 #   starts; summary = selection, results_summary/a_r_estimates.csv and
 #   results_summary/a_r_fit_index.csv (MD5 of the fit files).
 #   a_r_estimates.csv: excluded = stuck start dropped (other start used).
-#   End-of-run CHECK (all mode): FAIL if any fit missing or errored, a trial
-#   has both starts stuck, or the selected fit is stuck; else PASS.
+#   End-of-run CHECK (all mode): FAIL if any fit missing or errored, or a
+#   trial has both starts stuck; else PASS.
 #   USAGE (project root; source() reads the whole file first):
 #     Rscript -e 'source("R/47_fit_rankl_arm.R")' trial1 2
 #     Rscript -e 'source("R/47_fit_rankl_arm.R")' all 2
@@ -147,7 +149,12 @@ run_job <- function(job) {
   msg
 }
 
-stuck <- function(r) abs(log(r$est[["lkss"]] / r$start[["KSS"]])) < 0.01   # as R/33
+INI_OM <- c(eta.ka = 0.277644, eta.vc = 0.322493, eta.vp = 0.0238925, eta.cl = 0.0673251, eta.kint = 0.00619024,
+            eta.kss = 0.291022, eta.ksyn = 0.049214, eta.r0 = 1.25444)    # ini of f_model_r (= R/22)
+INI_SG <- c(add.sd = 0.72, prop.sd = 0.07, prop.rtot = 0.15)
+stuck <- function(r) all(abs(log(r$om[names(INI_OM)] / INI_OM)) < 0.01) &&      # every omega and sigma at start
+  all(abs(log(r$sigma[names(INI_SG)] / INI_SG)) < 0.01)
+stuck_kss_old <- function(r) abs(log(r$est[["lkss"]] / r$start[["KSS"]])) < 0.01   # R/33 rule (old)
 summarise <- function(reps) {
   rows <- list()
   for (rep in reps) {
@@ -155,12 +162,13 @@ summarise <- function(reps) {
     ok <- vapply(f, function(x) !is.null(x) && is.null(x$error), TRUE)
     if (!all(ok)) next
     a <- f$R29; b <- f$LOW; sa <- stuck(a); sb <- stuck(b)
-    pick <- if (sa && !sb) "LOW" else if (sb && !sa) "R29" else if (b$objf < a$objf) "LOW" else "R29"   # as R/33
+    lo <- if (b$objf < a$objf) "LOW" else "R29"
+    pick <- if (sa && sb) NA else if ((lo == "LOW" && sb) || (lo == "R29" && sa)) setdiff(c("R29", "LOW"), lo) else lo
     for (s in c("R29", "LOW")) { x <- f[[s]]
       rows[[length(rows) + 1]] <- data.frame(trial = rep, start = s, objf = x$objf, Kss = x$est[["lkss"]],
         R0 = x$est[["lr0"]], kint = x$est[["lkint"]], ksyn = x$est[["lksyn"]], omega_Kss_CV = cv(x$om[["eta.kss"]]),
-        prop_rtot = x$sigma[["prop.rtot"]], cov = x$cov, stuck = stuck(x), time_s = x$time_s, kss_start = x$start[["KSS"]],
-        selected = s == pick, excluded = stuck(x) && !(sa && sb)) }   # stuck start dropped (R/33)
+        prop_rtot = x$sigma[["prop.rtot"]], cov = x$cov, stuck = stuck(x), stuck_kss_old = stuck_kss_old(x), time_s = x$time_s, kss_start = x$start[["KSS"]],
+        selected = !is.na(pick) && s == pick, excluded = stuck(x) && !(sa && sb)) }   # stuck start dropped
   }
   do.call(rbind, rows)
 }
@@ -200,10 +208,9 @@ if (MODE == "all") {   # end-of-run check (R/33 rule)
   n_miss <- sum(!file.exists(fl))
   n_err <- sum(vapply(fl[file.exists(fl)], function(f) !is.null(readRDS(f)$error), TRUE))
   both <- if (is.null(tab)) integer(0) else unique(tab$trial[tab$stuck & !tab$excluded])
-  sel_stuck <- if (is.null(tab)) integer(0) else tab$trial[tab$selected & tab$stuck]
-  pass <- n_miss == 0 && n_err == 0 && !length(both) && !length(sel_stuck)
-  cat(sprintf("\nCHECK: %d/%d fits present, %d errored; stuck starts excluded %d; trials with both starts stuck: %s; selected fit stuck: %s\nCHECK %s\n",
+  pass <- n_miss == 0 && n_err == 0 && !length(both)
+  cat(sprintf("\nCHECK: %d/%d fits present, %d errored; stuck starts (omega+sigma rule) excluded %d; trials with both starts stuck: %s; old Kss-rule stuck starts %d\nCHECK %s\n",
               length(fl) - n_miss, length(fl), n_err, if (is.null(tab)) 0 else sum(tab$excluded),
               if (length(both)) paste(both, collapse = ", ") else "none",
-              if (length(sel_stuck)) paste(sel_stuck, collapse = ", ") else "none", if (pass) "PASS" else "FAIL"))
+              if (is.null(tab)) 0 else sum(tab$stuck_kss_old), if (pass) "PASS" else "FAIL"))
 }
