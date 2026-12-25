@@ -25,7 +25,8 @@
 #     shortfall = selected-fit OFV - lowest grid OFV of the profile (A_R:
 #     kss_profile_a_r_grid.csv; A_M1: kss_profile_arms_grid.csv); trials
 #     with shortfall > 3.84 listed with selected and profile-maximum Kss;
-#     trials with BOTH starts stuck (R/33 rule).
+#     trials with BOTH starts stuck (R/33 rule); stuck starts excluded
+#     (A_R: column "excluded" in a_r_estimates.csv), A_M1 and A_R.
 #   Output: results_summary/a_r_vs_a_m1.csv (per trial),
 #           results_summary/step6f_rankl_summary.txt.
 #   USAGE (project root): Rscript R/49_a_r_vs_a_m1.R
@@ -106,7 +107,10 @@ L <- c(L, "", "Paired (by trial)",
   sprintf("  median |log(Kss_max / 1.56)|: A_M1 %.4f, A_R %.4f", median(w$abslog_A_M1), median(w$abslog_A_R)),
   sprintf("  interval width A_R / A_M1: median ratio %.4f; A_R narrower in %d of 20 (wider %d); sign test p = %.3g",
           median(w$width_ratio), wl, wh, sp(wl, wl + wh)))
-L <- c(L, "", "Fit diagnostics")
+ex_am <- sum(xor(st_am$stuck_R29, st_am$stuck_LOW)); ex_ar <- sum(ea$excluded)   # stuck start dropped (R/33)
+stopifnot(ex_ar == sum(xor(st_ar$stuck_R29, st_ar$stuck_LOW)))
+L <- c(L, "", "Fit diagnostics",
+  sprintf("  stuck starts excluded (other start used, R/33): A_M1 %d, A_R %d (of 40 fits each)", ex_am, ex_ar))
 for (a in c("A_M1", "A_R")) {
   g <- w[[paste0("start_gap_", a)]]; s <- w[[paste0("shortfall_", a)]]; bs <- w[[paste0("both_stuck_", a)]]
   fl <- which(s > CRIT_SF)

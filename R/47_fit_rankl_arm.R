@@ -21,6 +21,9 @@
 #   MODES: trial1 = trial 1, both starts (timing); all = trials 1-20 x 2
 #   starts; summary = selection, results_summary/a_r_estimates.csv and
 #   results_summary/a_r_fit_index.csv (MD5 of the fit files).
+#   a_r_estimates.csv: excluded = stuck start dropped (other start used).
+#   End-of-run CHECK (all mode): FAIL if any fit missing or errored, a trial
+#   has both starts stuck, or the selected fit is stuck; else PASS.
 #   USAGE (project root; source() reads the whole file first):
 #     Rscript -e 'source("R/47_fit_rankl_arm.R")' trial1 2
 #     Rscript -e 'source("R/47_fit_rankl_arm.R")' all 2
@@ -157,7 +160,7 @@ summarise <- function(reps) {
       rows[[length(rows) + 1]] <- data.frame(trial = rep, start = s, objf = x$objf, Kss = x$est[["lkss"]],
         R0 = x$est[["lr0"]], kint = x$est[["lkint"]], ksyn = x$est[["lksyn"]], omega_Kss_CV = cv(x$om[["eta.kss"]]),
         prop_rtot = x$sigma[["prop.rtot"]], cov = x$cov, stuck = stuck(x), time_s = x$time_s, kss_start = x$start[["KSS"]],
-        selected = s == pick) }
+        selected = s == pick, excluded = stuck(x) && !(sa && sb)) }   # stuck start dropped (R/33)
   }
   do.call(rbind, rows)
 }
@@ -190,4 +193,17 @@ if (!is.null(tab)) {
               "results_summary/a_r_fit_index.csv", row.names = FALSE)
     cat("Wrote results_summary/a_r_estimates.csv and a_r_fit_index.csv\n")
   }
+}
+
+if (MODE == "all") {   # end-of-run check (R/33 rule)
+  fl <- fname(rep(REPS, each = 2), c("R29", "LOW"))
+  n_miss <- sum(!file.exists(fl))
+  n_err <- sum(vapply(fl[file.exists(fl)], function(f) !is.null(readRDS(f)$error), TRUE))
+  both <- if (is.null(tab)) integer(0) else unique(tab$trial[tab$stuck & !tab$excluded])
+  sel_stuck <- if (is.null(tab)) integer(0) else tab$trial[tab$selected & tab$stuck]
+  pass <- n_miss == 0 && n_err == 0 && !length(both) && !length(sel_stuck)
+  cat(sprintf("\nCHECK: %d/%d fits present, %d errored; stuck starts excluded %d; trials with both starts stuck: %s; selected fit stuck: %s\nCHECK %s\n",
+              length(fl) - n_miss, length(fl), n_err, if (is.null(tab)) 0 else sum(tab$excluded),
+              if (length(both)) paste(both, collapse = ", ") else "none",
+              if (length(sel_stuck)) paste(sel_stuck, collapse = ", ") else "none", if (pass) "PASS" else "FAIL"))
 }
