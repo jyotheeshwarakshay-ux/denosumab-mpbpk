@@ -21,8 +21,8 @@
 # Portal routing (verified verbatim against source lines 375-387, 855-872):
 #
 #   LIVER vascular receives:
-#     - arterial inflow from lung: PLQ[Liver] * C_central     (like every
-#       tissue)
+#     - arterial inflow from central plasma: PLQ[Liver] * C_central (like
+#       every tissue)
 #     - portal inflow from Spleen, Pancreas, SI, LI: for each gut organ g,
 #       (PLQ[g]-LF[g]) * C_vasc_g
 #
