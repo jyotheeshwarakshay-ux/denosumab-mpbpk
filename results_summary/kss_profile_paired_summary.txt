@@ -1,6 +1,11 @@
-Paired comparison of interpolated Kss (R/44 on R/43), 25 Dec 2026 10:44. Pairs by trial; ratio = first / second.
+Paired comparison of interpolated Kss (R/44 on R/43), 25 Dec 2026 10:47. Pairs by trial; ratio = first / second.
 D_OR vs A_M1: D_OR higher in 13 of 20 (lower 7, ties 0); median paired ratio 1.2991; exact two-sided sign test p = 0.263
 D_M1 vs D_OR: D_M1 higher in 20 of 20 (lower 0, ties 0); median paired ratio 2.2058; exact two-sided sign test p = 1.91e-06
+
+Per arm: profile maxima above vs below 1.56 nM (within +/-10% left out)
+A_M1: above 14, below 4 (near 2 left out); exact two-sided sign test p = 0.0309
+D_OR: above 15, below 3 (near 2 left out); exact two-sided sign test p = 0.00754
+D_M1: above 20, below 0 (near 0 left out); exact two-sided sign test p = 1.91e-06
 
 Per-trial interpolated Kss (nM) and ratios
  trial    A_M1    D_OR   D_M1 D_OR/A_M1 D_M1/D_OR
