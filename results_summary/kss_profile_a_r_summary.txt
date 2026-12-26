@@ -1,0 +1,32 @@
+SUPERSEDED (diagnostic only): A_R profile from R/48 is not usable - selected fits short of the grid minimum in 9/20 trials and profiles non-smooth (dips > 3.84 in 14/20); see R/51 (profile_diagnostic_r48.txt). Replaced by R/52 (polish) + R/53 (sweep profile).
+
+Kss profile, interpolated minimum (R/48: R/43 method on A_R grid), 27 Dec 2026 04:27. Truth 1.56 nM; grid 0.5, 0.78, 1.17, 1.56, 2, 2.5, 3.1, 4, 5, 6.3, 8, 10 nM.
+
+A_R
+trial   grid  Kss_grid   edge  Kss_interp      bias  vs1.56       95% interval
+    1  12/12      1.56             1.7433     11.8%   above    1.716-1.766    
+    2  12/12      1.56             1.3967    -10.5%   below    1.259-1.580    
+    3  12/12      2.00             1.8353     17.6%   above    1.559-2.100    
+    4  12/12      2.50             2.6923     72.6%   above    2.620-2.731    
+    5  12/12      2.00             1.8461     18.3%   above    1.674-2.053    
+    6  12/12      2.00             2.1493     37.8%   above    2.117-2.165    
+    7  12/12      1.56             1.5902      1.9%    near    1.412-1.836    
+    8  12/12      1.56             1.7363     11.3%   above    1.653-1.802    
+    9  12/12      1.56             1.3727    -12.0%   below    1.348-1.405    
+   10  12/12      1.56             1.6521      5.9%    near    1.457-1.941    
+   11  12/12      1.56             1.6064      3.0%    near    1.458-1.794    
+   12  12/12      1.56             1.5543     -0.4%    near    1.387-1.770    
+   13  12/12      2.00             1.7956     15.1%   above    1.556-2.078    
+   14  12/12      1.56             1.3544    -13.2%   below    1.325-1.385    
+   15  12/12      2.00             1.9682     26.2%   above    1.957-2.008    
+   16  12/12      1.56             1.3656    -12.5%   below    1.151-1.603    
+   17  12/12      1.56             1.7391     11.5%   above    1.688-1.780    
+   18  12/12      3.10             3.4530    121.3%   above    3.437-3.465    
+   19  12/12      1.56             1.7584     12.7%   above    1.708-1.807    
+   20  12/12      2.00             1.7977     15.2%   above    1.557-2.044    
+  median interpolated Kss, edge excluded (n = 20): 1.7412 nM, median bias +11.6%
+  median interpolated Kss, edge at edge value (n = 20): 1.7412 nM, median bias +11.6%
+  edge trials: 0 (at 0.5: 0; at 10.0: 0)
+  vs 1.56 (+/-10%), all 20: above 12, near 4, below 4; non-edge 20: above 12, near 4, below 4
+  open intervals: 0 of 20 (open at 0.5: 0; open at 10.0: 0)
+  intervals containing 1.56: 9 of 20
