@@ -1,0 +1,95 @@
+1. DATASET
+  R/27: design D trial 14 (D_M3_low, D_M3_high, D_M3_bobyqa) + design A trial 14 (A_M1_truth)
+  R/28: design D trial 14 (all 4 jobs)
+  R/55: design D trial 1
+    D trial 14: 1920 obs, 158 BLQ (8.2%); min DV -1.6533
+    D trial  1: 1920 obs, 113 BLQ (5.9%); min DV -1.7812
+
+2. STARTING VALUES (structural; Q fixed in all)
+                                  KA    VC    VP       CL   KINT   KSS    KSYN
+truth                       0.007800 1.580 6.060 0.006000 0.0220 1.560 0.01000
+R27 low (x0.7, Kss x0.5)    0.005460 1.106 4.242 0.004200 0.0154 0.780 0.00700
+R27/R28 high (x1.3, Kss x2) 0.010140 2.054 7.878 0.007800 0.0286 3.120 0.01300
+R55 R29 (trial 1)           0.008502 1.239 5.028 0.007692 0.0211 3.077 0.01382
+R55 LOW (trial 1)           0.008502 1.239 5.028 0.007692 0.0211 0.780 0.01382
+                               R0
+truth                       15.23
+R27 low (x0.7, Kss x0.5)    10.66
+R27/R28 high (x1.3, Kss x2) 19.80
+R55 R29 (trial 1)           17.42
+R55 LOW (trial 1)           17.42
+  used by: R/25 + R/27 D_M3_bobyqa + R/27 A_M1_truth = truth; R/27 D_M3_low = low;
+           R/27 D_M3_high + all R/28 jobs = high; R/55 = R29 / LOW
+  omega / sigma starts: ui ini() in ALL scripts (only thetas changed via ini()):
+    omega ka 0.2776, vc 0.3225, vp 0.02389, cl 0.06733, kint 0.00619, kss 0.291, ksyn 0.04921, r0 1.254
+    sigma add.sd 0.72, prop.sd 0.07
+  model object: R/25 f_model; R/27, R/28, R/55 ui |> ini(...) (same model, R/22)
+
+3. FOCEi CONTROL (nlmixr2(..., est = "focei"))
+                   R27 default / R55      R27 bobyqa            
+outerOptTxt        bobyqa                 bobyqa                
+maxOuterIterations 5000                   5000                  
+maxInnerIterations 1000                   1000                  
+interaction        1                      1                     
+covMethod          1                      1                     
+rhobeg             0.2                    0.2                   
+rhoend             0.001                  0.001                 
+nAGQ               0                      0                     
+mceta              -2                     -2                    
+etaMat             NULL (etas start at 0) NULL (etas start at 0)
+                   R28 nlminb             R28 lbfgsb3c          
+outerOptTxt        nlminb                 lbfgsb3c              
+maxOuterIterations 5000                   5000                  
+maxInnerIterations 1000                   1000                  
+interaction        1                      1                     
+covMethod          1                      1                     
+rhobeg             0.2                    0.2                   
+rhoend             0.001                  0.001                 
+nAGQ               0                      0                     
+mceta              -2                     -2                    
+etaMat             NULL (etas start at 0) NULL (etas start at 0)
+  R/27 default vs R/55 control identical: TRUE
+  R/25 control: foceiControl(print = 0) (= R/55)
+
+4. CENS CODING
+  R/25_sse_focei.R: dr$CENS <- 0 | DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/27_start_value_test.R: dr$CENS <- 0 | DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/28_blq_method_test.R: dr$CENS <- 0 | DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/55_m3_corrected_test.R: dr <- data.frame(ID = dose$ID, TIME = dose$TIME, EVID = 1, AMT = dose_nmol, CMT = "depot", DV = NA, CENS = 0) | DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  all: dose rows CENS 0; BLQ rows DV = LLOQ, CENS 1; no LIMIT column
+
+5. PACKAGE VERSIONS (nlmixr2 / nlmixr2est / rxode2)
+  R/27, R/28: not stored (no output files)
+  R/25 M3 fits (26-27 Nov, same setup): 7.0.1 / 7.0.2 / 5.1.5
+  R/55 fits: 7.0.1 / 7.0.2 / 5.1.5
+  installed now: 7.0.1 / 7.0.2 / 5.1.5
+
+6. RESULTS
+  R/27 + R/28 (trial 14, as recorded in R/28 and R/29 summary blocks):
+    Kss 0.78 -> 0.798 (low); 3.12 -> 3.214 (high, default); truth -> 1.56000 (bobyqa);
+    nlminb 'false convergence', lbfgsb3c also stayed; A_M1 (no CENS) moved 1.56 -> 2.036
+  R/25 M3 fits (truth start 1.56 / 15.23):
+    A_M3_rep001.rds  Kss 1.37472 (|log| 0.1264, SE 0.26); R0 14.8253 (|log| 0.0269); max|log| omega 0.879 sigma 0.051; stuck FALSE
+    A_M3_rep002.rds  Kss 1.54602 (|log| 0.0090, SE 0.0016); R0 15.7311 (|log| 0.0324); max|log| omega 0.025 sigma 0.096; stuck FALSE
+    A_M3_rep008.rds  Kss 1.57245 (|log| 0.0079, SE 0.0047); R0 15.9069 (|log| 0.0435); max|log| omega 0.077 sigma 0.031; stuck FALSE
+    A_M3_rep014.rds  Kss 1.58589 (|log| 0.0165, SE 0.00045); R0 15.0344 (|log| 0.0129); max|log| omega 0.179 sigma 0.213; stuck FALSE
+    A_M3_rep015.rds  Kss 1.55111 (|log| 0.0057, SE 0.0025); R0 16.4639 (|log| 0.0779); max|log| omega 0.046 sigma 0.150; stuck FALSE
+    A_M3_rep020.rds  Kss 2.07015 (|log| 0.2829, SE 0.19); R0 15.5913 (|log| 0.0234); max|log| omega 0.227 sigma 0.050; stuck FALSE
+    D_M3_rep001.rds  Kss 1.37874 (|log| 0.1235, SE 0.34); R0 13.7050 (|log| 0.1055); max|log| omega 0.492 sigma 0.033; stuck FALSE
+    D_M3_rep007.rds  Kss 1.58883 (|log| 0.0183, SE 0.00093); R0 16.3219 (|log| 0.0692); max|log| omega 0.195 sigma 0.334; stuck FALSE
+    D_M3_rep008.rds  Kss 1.54538 (|log| 0.0094, SE 0.00086); R0 15.6454 (|log| 0.0269); max|log| omega 0.102 sigma 0.082; stuck FALSE
+    D_M3_rep014.rds  Kss 1.56000 (|log| 0.0000, SE 0.00056); R0 15.2300 (|log| 0.0000); max|log| omega 0.063 sigma 0.000; stuck FALSE
+    D_M3_rep020.rds  Kss 1.56000 (|log| 0.0000, SE 0.00025); R0 15.2300 (|log| 0.0000); max|log| omega 0.182 sigma 0.000; stuck FALSE
+  R/55 (trial 1): R29 Kss 3.077 -> 1.356, LOW 0.780 -> 1.179 (both moved; not stuck)
+
+7. MOST LIKELY REASON
+  Code path is identical (data coding, model, omega/sigma starts, default control, versions).
+  What differs: the TRIAL (R/27, R/28 all used trial 14; R/55 trial 1) and the theta starts.
+  On trial 1, M3 moved from the truth in R/25 as well (Kss 1.379, SE 0.34); on trial 14 (and 20)
+  it returned the truth to 5 digits. The stall therefore looks trial- (data-) dependent, not a
+  coding or settings error. R/27/R/28 tested only trial 14, so it was generalised from one trial.
+  Not verified: R/58 (20 trials incl. 14 and 20, two starts) is the direct test.
+  NOTE: the omega+sigma stuck rule does NOT flag this failure: D_M3 trials 14 and 20 kept Kss and
+  R0 at the start (|log| 0.0000) and sigma unchanged, but omegas moved -> stuck FALSE. Its
+  signature is Kss/R0 |log(final/start)| < 0.01 with SE(log Kss) < 0.01 (7 of 11 R/25 M3 fits
+  have SE < 0.01). R/58 reports this as a separate flag.
