@@ -1,0 +1,42 @@
+a. SD of log Kss across 20 trials
+   A_M1 profile maximum: SD(log Kss) 0.4470 (median 2.1505 nM)
+   D_OR profile maximum: SD(log Kss) 0.4691 (median 2.4032 nM)
+   D_M1 profile maximum: SD(log Kss) 0.3474 (median 5.3723 nM)
+   random (R29) start Kss: SD(log Kss) 0.4034 (range 0.798-3.136 nM; design: 1.56 x exp(U(-0.7, 0.7)), SD 0.4041)
+
+b. Sign test, profile maximum vs 1.56, near (+/-10%) counted as below
+   A_M1 above 14 vs below 6 (incl. 2 near): exact two-sided p = 0.1153
+   D_OR above 15 vs below 5 (incl. 2 near): exact two-sided p = 0.0414
+
+c. A_R trial 11: R/52 polish (Kss free) vs R/53 sweep at Kss fixed 1.56
+   polish: OFV 1173.580, Kss 1.560000 (start 1.5600, from R/48 grid fit OFV 1184.213)
+   sweep : OFV 1175.295, Kss fixed 1.56, started from selected (polish estimates, start OFV 1173.580)
+   R/48 grid fit at 1.56: OFV 1184.213; profile value used (min) 1175.295 (sweep)
+   sweep - polish: OFV +1.715; max |log ratio| thetas 0.0000 (lka), omegas 0.0618 (eta.kint), sigmas 0.0000
+   Same Kss (1.56), same start estimates: thetas and sigmas did not move; only omegas changed, yet the run ended
+   1.715 above the start fit's saved OFV. Consistent with R/54 (A_R OFV at fixed parameters depends on where the
+   inner EBE search starts; each FOCEi run starts it at eta = 0), not verified for trial 11 here.
+   The free-Kss polish did not move Kss (1.560000 = start), so it is not a better Kss estimate either.
+
+d. Typical subject, 60 mg q6mo: time after each dose (h)
+   dose 1: free < Kss grid 3404.0, interpolated 3403.5 | total < LLOQ grid 4318.0, interpolated 4317.0 | window 913.5
+   dose 2: free < Kss grid 3456.6, interpolated 3456.3 | total < LLOQ grid 4370.6, interpolated 4369.9 | window 913.5
+   dose 3: free < Kss grid 3458.3, interpolated 3458.2 | total < LLOQ grid 4372.3, interpolated 4371.7 | window 913.5
+   4318 = first whole hour below LLOQ on the 1-h grid (R/21 convention); 4317.0 = interpolated crossing.
+
+e. Lumped 3-cmt model (R/18), central plasma 3.126 L
+   full model: BoneIS receives from: BoneV
+   full model: BoneIS sends to: LymphNode
+   V (L): C 4.999, I 0.511, B 0.355
+   L matrix (1/h; d/dt A_row includes L[row, col] * A_col):
+     C: C -0.001469  I +0.012855  B +0.002192
+     I: C +0.001313  I -0.012855  B +0.000000
+     B: C +0.000156  I +0.000000  B -0.002192
+   flow C<->I: Q C->I 6.564 mL/h, Q I->C 6.564 mL/h
+   flow C<->B: Q C->B 0.779 mL/h, Q B->C 0.779 mL/h
+   flow I<->B: Q I->B 0.000 mL/h, Q B->I 0.000 mL/h
+   (Bone exchanges with the compartment(s) whose L entries with B are non-zero.)
+
+f. D_OR observations with DV < 0 (design D, all simulated values kept)
+   DV < 0: 2332 of 38400 observations (6.07%); per trial median 116, range 93-137; BLQ (DV < LLOQ) 2780
+   per trial DV < 0: 95 122 134 127 111 104 119 117 114 116 116 118 107 134 125 93 122 105 116 137
