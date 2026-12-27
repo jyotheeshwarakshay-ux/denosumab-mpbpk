@@ -1,0 +1,34 @@
+Part 1: BLQ record coding in nlmixr2 M3 data builders
+  R/23_blq_diagnostic.R: 
+      17: #     M3     - BLQ kept as censored (CENS = 1, DV = LLOQ; Beal 2001 M3)
+      68: dose_rows <- data.frame(ID = dose$ID, TIME = dose$TIME, EVID = 1, AMT = dose_nmol, CMT = "depot", DV = NA, CENS = 0)
+      70: obs_rows <- function(o, dv, cens) data.frame(ID = o$ID, TIME = o$TIME, EVID = 0, AMT = 0, CMT = "ctot", DV = dv, CENS = cens)
+  R/25_sse_focei.R: 
+      63: dr$CENS <- 0
+      65: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/27_start_value_test.R: 
+      49: dr$CENS <- 0
+      51: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/28_blq_method_test.R: 
+      49: dr$CENS <- 0
+      51: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/29_sse_focei_v2.R: 
+      65: dr$CENS <- 0
+      67: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/32_lowstart_all.R: 
+      55: dr$CENS <- 0
+      57: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  R/34_design_d_oracle.R: 
+      63: dr$CENS <- 0
+      65: DV = ifelse(obs$BLQ, LLOQ, obs$DV), CENS = as.integer(obs$BLQ))
+  LIMIT column set anywhere in R/ (excl. R/55): NO
+
+Part 2: D_M3 trial 1, pure M3 (DV = LLOQ = 0.1361, CENS = 1, no LIMIT): 1920 obs, 113 censored (5.9%)
+  R29 start: time 5857 s (1.63 h); OFV 4478.252; Kss 1.3562 (start 3.0766, |log| 0.8191, SE(log) 0.297); R0 14.2565 (start 17.4161, |log| 0.2002); cov r,s
+    stuck (omega+sigma rule): FALSE; max |log(final/start)| omega 1.1181, sigma 0.0325
+    D_OR trial 1, R29 start: OFV 4135.994; Kss 1.5380; R0 14.1119
+  LOW start: time 5907 s (1.64 h); OFV 4477.880; Kss 1.1789 (start 0.7800, |log| 0.4131, SE(log) 0.288); R0 13.4359 (start 17.4161, |log| 0.2595); cov r,s
+    stuck (omega+sigma rule): FALSE; max |log(final/start)| omega 0.4936, sigma 0.0357
+    D_OR trial 1, LOW start: OFV 4134.397; Kss 1.0440; R0 12.9494
+  D_OR trial 1 profile maximum (R/41): Kss 1.0289; truth 1.56
+  Note: M3 and D_OR OFVs are different likelihoods (censored vs all values) and are not comparable.
