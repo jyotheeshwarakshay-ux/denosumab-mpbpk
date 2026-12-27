@@ -82,9 +82,8 @@ def main():
             "lymph node; splanchnic blood via liver",
             ha="center", fontsize=FS, color=GREY, style="italic", linespacing=1.4)
 
-    arrow(ax, 29.5, 29, 33.0, 29, lw=1.4, color="black")
-    ax.text(31.2, 30.6, "lump", ha="center", fontsize=FS, zorder=5,
-            bbox=dict(fc="white", ec="none", pad=0.6))   # bone-central connector passes behind
+    arrow(ax, 29.5, 40.5, 33.0, 40.5, lw=1.4, color="black")   # above the bone-central connector
+    ax.text(31.2, 42.1, "lump", ha="center", fontsize=FS)
 
     # --- stage 2: three time-scale groups (R/18) ---
     box(ax, 34.0, 34.5, 34, 8.2,
@@ -95,10 +94,9 @@ def main():
     box(ax, 34.0, 17.0, 34, 4.8, "bone interstitium  \u00b7  456 h", fc=LIGHT, fs=FS)
     arrow(ax, 51, 34.3, 51, 31.6, style="<|-|>", lw=0.7)
     # bone exchanges with central only (R/56e): routed along the left side
-    ax.add_patch(FancyArrowPatch(path=Path([(33.6, 19.4), (32.3, 19.4), (32.3, 38.6), (33.6, 38.6)]),
+    ax.add_patch(FancyArrowPatch(path=Path([(33.6, 19.4), (32.3, 19.4), (32.3, 36.5), (33.6, 36.5)]),
                  arrowstyle="<|-|>", mutation_scale=8, lw=0.7, color=GREY, zorder=3,
                  shrinkA=0, shrinkB=0))
-    ax.plot([31.7, 32.9], [29, 29], color="white", lw=8, zorder=3.5, solid_capstyle="butt")  # line jump under "lump"
     ax.text(51, 6.5,
             sym("amounts split by equilibrium proportions,\nwhich preserves V$_{ss}$",
                 "amounts split by equilibrium proportions,\nwhich preserves Vss"),
