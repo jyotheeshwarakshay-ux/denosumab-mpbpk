@@ -3,14 +3,19 @@
 # (A_M1)? Same design A, same 20 trials, same PK data. Read this block first.
 #
 #   No new fits. Reads
-#     results_summary/kss_profile_a_r_interp.csv (R/48) and the A_M1 rows of
+#     results_summary/kss_profile_a_r_sweep_interp.csv (R/53 sweep profile
+#     from the R/52 polished selection; R/48 superseded) and the A_M1 rows of
 #     results_summary/kss_profile_arms_interp.csv (R/43): Kss at the stopping
 #     point (selected fit, "kss_selected"), profile maximum ("kss_used":
 #     parabola vertex, edge value if at the grid edge), dOFV 3.84 interval.
-#     omega(Kss): A_R from results_summary/a_r_estimates.csv (selected rows),
+#     omega(Kss): A_R from results_summary/a_r_estimates_polished.csv (R/52),
 #     A_M1 from results_summary/omega_kss_by_arm.csv (R/45).
+#   Headline Kss = profile maximum (interpolated), both arms; all
+#   comparisons use it. Stopping-point Kss is a diagnostic only (A_R: FOCEi
+#   did not reliably move Kss on the joint model).
 #   Per arm (truth 1.56 nM):
-#     medians of Kss at stopping point and profile maximum (+ bias);
+#     median Kss at profile maximum (headline) and at stopping point
+#     (diagnostic), + bias;
 #     profile maximum above / near (+/-10%) / below, exact two-sided sign
 #     test (near left out, as R/44); within +/-30% with Clopper-Pearson 95%
 #     CI; coverage (interval contains 1.56) with Clopper-Pearson 95% CI;
@@ -23,7 +28,7 @@
 #     start gap = |OFV_R29 - OFV_LOW| (A_R: a_r_estimates.csv; A_M1:
 #     step6b_best_estimates.csv): median, max, n trials with gap > 10;
 #     shortfall = selected-fit OFV - lowest grid OFV of the profile (A_R:
-#     kss_profile_a_r_grid.csv; A_M1: kss_profile_arms_grid.csv); trials
+#     kss_profile_a_r_sweep_grid.csv; A_M1: kss_profile_arms_grid.csv); trials
 #     with shortfall > 3.84 listed with selected and profile-maximum Kss;
 #     trials with BOTH starts stuck; stuck starts excluded. One stuck
 #     definition for both arms (NEW rule: every omega and sigma at start):
@@ -35,12 +40,12 @@
 # ===========================================================================
 
 TRUE_KSS <- 1.56; NEAR <- 0.10; WITHIN <- 0.30; GLO <- 0.5; GHI <- 10.0; CRIT_SF <- 3.84
-ar <- read.csv("results_summary/kss_profile_a_r_interp.csv")
+ar <- read.csv("results_summary/kss_profile_a_r_sweep_interp.csv")
 am <- read.csv("results_summary/kss_profile_arms_interp.csv"); am <- am[am$arm == "A_M1", ]
 stopifnot(nrow(ar) == 20, nrow(am) == 20, identical(sort(ar$trial), 1:20), identical(sort(am$trial), 1:20),
           all(ar$n_grid_ok == 12), all(am$n_grid_ok == 12))
 ar <- ar[order(ar$trial), ]; am <- am[order(am$trial), ]
-est <- read.csv("results_summary/a_r_estimates.csv"); est <- est[est$selected, ]; est <- est[order(est$trial), ]
+est <- read.csv("results_summary/a_r_estimates_polished.csv"); est <- est[order(est$trial), ]   # R/52 selection
 om <- read.csv("results_summary/omega_kss_by_arm.csv"); om <- om[om$arm == "A_M1" & !is.na(om$trial), ]
 om <- om[order(om$trial), ]
 stopifnot(nrow(est) == 20, nrow(om) == 20, max(abs(est$Kss / ar$kss_selected - 1)) < 1e-12)
@@ -61,7 +66,7 @@ stopifnot(identical(st_am$trial, 1:20), "stuck_kss_old" %in% names(ea))   # a_r_
 grid_min <- function(f, arm) { g <- read.csv(f, check.names = FALSE); g <- g[g$arm == arm, ]; g <- g[order(g$trial), ]
   stopifnot(identical(g$trial, 1:20)); data.frame(ofv_sel = g$ofv_selected,
   ofv_grid_min = apply(g[, grep("^OFV_kss", names(g))], 1, min, na.rm = TRUE)) }
-gm_ar <- grid_min("results_summary/kss_profile_a_r_grid.csv", "A_R")
+gm_ar <- grid_min("results_summary/kss_profile_a_r_sweep_grid.csv", "A_R")
 gm_am <- grid_min("results_summary/kss_profile_arms_grid.csv", "A_M1")
 
 width <- function(x) ifelse(is.na(x$ci95_hi), GHI, x$ci95_hi) - ifelse(is.na(x$ci95_lo), GLO, x$ci95_lo)
@@ -91,8 +96,9 @@ for (a in c("A_M1", "A_R")) {
   x <- if (a == "A_R") ar else am; k <- x$kss_used; r <- k / TRUE_KSS - 1
   hi <- sum(r > NEAR); lo <- sum(r < -NEAR); nr <- sum(abs(r) <= NEAR)
   L <- c(L, "", a,
-    sprintf("  median Kss at stopping point (selected fit): %s", pct(x$kss_selected)),
-    sprintf("  median Kss at profile maximum:               %s", pct(k)),
+    sprintf("  median Kss at profile maximum (HEADLINE):     %s", pct(k)),
+    sprintf("  median Kss at stopping point (diagnostic):    %s%s", pct(x$kss_selected),
+            if (a == "A_R") " [FOCEi did not reliably move Kss on the joint model]" else ""),
     sprintf("  edge trials (profile minimum at 0.5 or 10): %d", sum(x$edge)),
     sprintf("  profile maximum vs 1.56: above %d, near (+/-10%%) %d, below %d; sign test (near left out) p = %.3g",
             hi, nr, lo, sp(hi, hi + lo)),
@@ -113,6 +119,8 @@ L <- c(L, "", "Paired (by trial)",
           median(w$width_ratio), wl, wh, sp(wl, wl + wh)))
 ex_am <- sum(xor(st_am$stuck_R29, st_am$stuck_LOW)); ex_ar <- sum(ea$excluded)   # stuck start dropped (NEW rule)
 stopifnot(ex_ar == sum(xor(st_ar$stuck_R29, st_ar$stuck_LOW)))
+L <- c(L, "", sprintf("A_R selection: R/47 two-start fits, polished (R/52) in %d trials; selected from polish in %d (trials %s)",
+  sum(est$polished), sum(est$selected_from == "POLISH"), paste(est$trial[est$selected_from == "POLISH"], collapse = ", ")))
 L <- c(L, "", "Fit diagnostics",
   sprintf("  stuck starts excluded (NEW rule: all omegas+sigmas at start; other start used): A_M1 %d, A_R %d (of 40 fits each)", ex_am, ex_ar))
 for (a in c("A_M1", "A_R")) {
