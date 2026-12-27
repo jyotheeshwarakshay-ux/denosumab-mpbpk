@@ -17,6 +17,9 @@
 #   f. D_OR observations with DV < 0, all 20 trials: data regenerated with
 #      R/23's sim_obs (deterministic, seeded; the Pumas export sets BLQ DV to
 #      the LLOQ, so it cannot be used).
+#   g. Per trial, Spearman correlation of the random (R29) start Kss with
+#      (i) selected-fit Kss (step6b_best_estimates.csv) and (ii) profile-
+#      maximum Kss (kss_used), A_M1 and D_OR; 20-row table.
 #   Output: results_summary/review_checks.txt
 #   USAGE (project root): Rscript R/56_review_checks.R
 # ===========================================================================
@@ -97,4 +100,18 @@ say("   DV < 0: %d of %d observations (%.2f%%); per trial median %d, range %d-%d
     sum(neg[, "neg"]), sum(neg[, "n"]), 100 * sum(neg[, "neg"]) / sum(neg[, "n"]), as.integer(median(neg[, "neg"])),
     min(neg[, "neg"]), max(neg[, "neg"]), sum(neg[, "blq"]))
 say("   per trial DV < 0: %s", paste(neg[, "neg"], collapse = " "))
+
+# g
+say(""); say("g. Random (R29) start Kss vs fitted Kss, per trial (Spearman, exact p)")
+be <- read.csv("results_summary/step6b_best_estimates.csv")
+tg <- data.frame(trial = 1:20, start_R29 = st[, 1])
+for (a in c("A_M1", "D_OR")) {
+  b <- be[be$job == a, ]; b <- b[order(b$rep), ]; x <- ip[ip$arm == a, ]; x <- x[order(x$trial), ]
+  stopifnot(identical(b$rep, 1:20), identical(x$trial, 1:20))
+  tg[[paste0("sel_", a)]] <- b$KSS; tg[[paste0("max_", a)]] <- x$kss_used
+  for (w in c("sel", "max")) { ct <- cor.test(tg$start_R29, tg[[paste0(w, "_", a)]], method = "spearman", exact = TRUE)
+    say("   %-4s start vs %s: rho %+.3f, p = %.4f", a, c(sel = "selected-fit Kss  ", max = "profile-maximum Kss")[w],
+        ct$estimate, ct$p.value) }
+}
+L <- c(L, capture.output(print(format(tg, digits = 4), row.names = FALSE))); print(format(tg, digits = 4), row.names = FALSE)
 writeLines(L, "results_summary/review_checks.txt")
