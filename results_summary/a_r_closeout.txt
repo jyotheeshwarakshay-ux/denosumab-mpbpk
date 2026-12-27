@@ -1,0 +1,48 @@
+A_R close-out (R/54), 27 Dec 2026 20:17. A_R fitting CLOSED; R/49 not run.
+
+Stop rule (R/51 on R/53 sweep profiles): trials with any dip > 3.84:
+  12 of 20 (rule: run R/49 only if <= 3) -> STOP. Shortfall > 3.84: 3 of 20; median largest jump 144.32
+  A_M1 (R/42 profiles): dips > 3.84 0 of 20; shortfall > 3.84 1 of 20; median largest jump 9.07
+
+Best grid point per trial (lowest of min(R/48, R/53) OFV; grid Kss, nM; no interpolation):
+ trial kss_best  ofv_best source
+     1     1.56 1038.1299  sweep
+     2     1.56 1020.2477  sweep
+     3     2.00 1140.1796    R48
+     4     2.50 1335.4264    R48
+     5     2.00 1123.8648    R48
+     6     2.00 1222.6590  sweep
+     7     1.56 1330.5928    R48
+     8     1.56 1097.5199  sweep
+     9     1.56 1386.1369  sweep
+    10     1.56  985.8510  sweep
+    11     1.56 1175.2953  sweep
+    12     1.56 1044.3352  sweep
+    13     2.00  760.4127  sweep
+    14     1.56  555.7731    R48
+    15     2.00 1666.7066    R48
+    16     1.17  873.1980  sweep
+    17     1.56 1368.8154  sweep
+    18     3.10 1397.6079    R48
+    19     1.56  996.3745  sweep
+    20     2.00 1131.0357  sweep
+
+Distribution of best-grid-point Kss (truth 1.56 nM):
+  median 1.56, IQR 1.56-2.00, range 1.17-3.10
+  counts: 1.17: 1; 1.56: 11; 2: 6; 2.5: 1; 3.1: 1
+  at 1.56: 11; above: 8; below: 1; within +/-30% of 1.56 (grid 1.17-2.0): 18 of 20
+
+R/54: OFV at fixed final estimates (saved grid fit at lowest grid point), FOCEi maxOuterIterations = 0:
+  (a) inner etas from 0; (b) inner etas from (a)'s EBEs (grid fits saved no EBEs); (c) from 0 again.
+  arm trial  kss ofv_saved ofv_a_eta0 ofv_b_ebe ofv_c_eta0 max_debe_b_vs_a
+  A_R    18 3.10  1397.608   4052.864  1397.583   4052.864      1.27492283
+  A_R    15 2.00  1666.707   2706.248  1666.719   2706.248      2.59844554
+  A_R     8 1.56  1097.574   1097.549  1097.504   1097.549      0.01620977
+ A_M1     8 2.00  5384.152   5384.163  5384.148   5384.163      0.01184741
+
+Reading: (a) = (c) exactly, so the evaluation is deterministic. In A_R trials 18 and 15 the OFV at the same
+  parameters depends on where the inner (eta) optimisation starts: from 0 it is 2655 and 1040 above the saved
+  OFV; restarted from (a)'s EBEs it returns to the saved OFV (EBEs then move by up to 1.3 and 2.6). A_R trial 8
+  (smooth profile) and A_M1 trial 8 (control) agree within 0.05. The inner (EBE) problem of the joint PK + total RANKL model appears to have
+  multiple modes; the OFV FOCEi sees is then not reliable, consistent with the rugged A_R
+  profiles. A_R Kss estimates are not reported as a comparison with A_M1.
