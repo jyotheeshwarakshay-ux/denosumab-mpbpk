@@ -8,14 +8,18 @@
 #   exp(U(-0.4, 0.4)), Kss x exp(U(-0.7, 0.7)) = "R29"; "LOW" = same draws,
 #   Kss 0.78. Omega/sigma starts = ini (truth).
 #   Trial 1 reused from R/55 (rds copied into out_dir, not refitted).
-#   Selection (R/47): STUCK = every omega and sigma |log(final/start)| <
-#   0.01. Lower OFV unless that fit is STUCK, then the other start.
-#   Extra flag, reported only (R/57: the omega+sigma rule misses it):
-#   stall_kss_r0 = Kss and R0 both |log(final/start)| < 0.01.
+#   PRE-SPECIFIED RULE (user, before results; R/57 showed the omega+sigma
+#   rule misses the Kss/R0 stall):
+#     a start FAILS if STUCK (every omega and sigma |log(final/start)| <
+#     0.01, R/47) OR STALLED (Kss and R0 both |log(final/start)| < 0.01).
+#     Selection = lower OFV among non-failed starts. Both starts fail =
+#     ESTIMATION FAILURE (reported; no stopping-point Kss for that trial).
+#   The run in progress at the time of this edit (started 8870d3c) used the
+#   old summary code: rerun "summary" afterwards (no refits).
 #   Output: results/step8c_d_m3/D_M3_rep<NNN>_<R29|LOW>.rds + progress.log;
 #   results_summary/d_m3_estimates.csv, d_m3_fit_index.csv.
-#   End CHECK (as R/47): FAIL if any fit missing or errored, or a trial has
-#   both starts stuck; else PASS.
+#   End CHECK: FAIL if any fit missing or errored; else PASS. Estimation
+#   failures are reported, not a CHECK failure (R/59 profiles all trials).
 #   USAGE (project root; source() reads the whole file first):
 #     Rscript -e 'source("R/58_fit_d_m3.R")' all 2
 #     Rscript -e 'source("R/58_fit_d_m3.R")' summary
@@ -90,21 +94,21 @@ stuck <- function(r) all(abs(log(r$om[names(INI_OM)] / INI_OM)) < 0.01) &&
   all(abs(log(r$sigma[names(INI_SG)] / INI_SG)) < 0.01)
 stall_kss_r0 <- function(r) abs(log(r$est[["lkss"]] / r$start[["KSS"]])) < 0.01 &&
   abs(log(r$est[["lr0"]] / r$start[["R0"]])) < 0.01
+failed <- function(r) stuck(r) || stall_kss_r0(r)   # pre-specified rule
 summarise <- function(reps) {
   rows <- list()
   for (rep in reps) {
     f <- lapply(c(R29 = "R29", LOW = "LOW"), function(s) if (file.exists(fname(rep, s))) readRDS(fname(rep, s)))
     ok <- vapply(f, function(x) !is.null(x) && is.null(x$error), TRUE)
     if (!all(ok)) next
-    a <- f$R29; b <- f$LOW; sa <- stuck(a); sb <- stuck(b)
-    lo <- if (b$objf < a$objf) "LOW" else "R29"
-    pick <- if (sa && sb) NA else if ((lo == "LOW" && sb) || (lo == "R29" && sa)) setdiff(c("R29", "LOW"), lo) else lo
+    fl <- vapply(f, failed, TRUE); ofv <- vapply(f, function(x) x$objf, 0)
+    pick <- if (all(fl)) NA else names(which.min(ofv[!fl]))   # lower OFV among non-failed
     for (s in c("R29", "LOW")) { x <- f[[s]]
       rows[[length(rows) + 1]] <- data.frame(trial = rep, start = s, objf = x$objf, Kss = x$est[["lkss"]],
         se_log_kss = x$se_log[which(names(x$est) == "lkss")], R0 = x$est[["lr0"]], kint = x$est[["lkint"]],
         ksyn = x$est[["lksyn"]], omega_Kss_CV = cv(x$om[["eta.kss"]]), cov = x$cov, stuck = stuck(x),
-        stall_kss_r0 = stall_kss_r0(x), time_s = x$time_s, kss_start = x$start[["KSS"]],
-        selected = !is.na(pick) && s == pick, excluded = stuck(x) && !(sa && sb)) }
+        stall_kss_r0 = stall_kss_r0(x), failed = failed(x), time_s = x$time_s, kss_start = x$start[["KSS"]],
+        selected = !is.na(pick) && s == pick, est_failure = all(fl)) }
   }
   do.call(rbind, rows)
 }
@@ -141,11 +145,9 @@ if (!is.null(tab)) {
 fl <- fname(rep(REPS, each = 2), c("R29", "LOW"))
 n_miss <- sum(!file.exists(fl))
 n_err <- sum(vapply(fl[file.exists(fl)], function(f) !is.null(readRDS(f)$error), TRUE))
-both <- if (is.null(tab)) integer(0) else unique(tab$trial[tab$stuck & !tab$excluded])
-pass <- n_miss == 0 && n_err == 0 && !length(both)
-cat(sprintf("\nCHECK: %d/%d fits present, %d errored; stuck starts (omega+sigma rule) excluded %d; trials with both starts stuck: %s\n",
-            length(fl) - n_miss, length(fl), n_err, if (is.null(tab)) 0 else sum(tab$excluded),
-            if (length(both)) paste(both, collapse = ", ") else "none"))
-cat(sprintf("  reported only: Kss+R0 stall (|log| < 0.01) in %d fits (%d selected)\nCHECK %s\n",
-            if (is.null(tab)) 0 else sum(tab$stall_kss_r0), if (is.null(tab)) 0 else sum(tab$stall_kss_r0 & tab$selected),
-            if (pass) "PASS" else "FAIL"))
+ef <- if (is.null(tab)) integer(0) else unique(tab$trial[tab$est_failure])
+pass <- n_miss == 0 && n_err == 0
+cat(sprintf("\nCHECK: %d/%d fits present, %d errored\n", length(fl) - n_miss, length(fl), n_err))
+if (!is.null(tab)) cat(sprintf("  failed starts %d (stuck %d, stalled %d); estimation failures (both starts failed): %d (%s)\n",
+  sum(tab$failed), sum(tab$stuck), sum(tab$stall_kss_r0), length(ef), if (length(ef)) paste(ef, collapse = ", ") else "none"))
+cat(sprintf("CHECK %s\n", if (pass) "PASS" else "FAIL"))
