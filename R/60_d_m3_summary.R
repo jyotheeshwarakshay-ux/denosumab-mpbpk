@@ -10,6 +10,12 @@
 #     If > 5 of 20 D_M3 trials are estimation failures, D_M3 stopping-point
 #     results are labelled UNRELIABLE (still printed) and conclusions rest
 #     on the profile only.
+#   DECISION (results_summary/m3_decision_note.txt, during R/58): D_M3
+#   stopping-point rows are "DIAGNOSTIC ONLY - not used for conclusions"
+#   (stall signature SE(log Kss) < 0.01 in fits that pass the rule); all M3
+#   conclusions rest on the R/59 profile. Per trial printed beside them:
+#   |log(final/start)| Kss and R0, SE(log Kss); count of selected fits
+#   with SE(log Kss) < 0.01. Rule unchanged.
 #   Inputs (no new estimation):
 #     selected fits: D_M3 results_summary/d_m3_estimates.csv (R/58);
 #       others results_summary/step6b_best_estimates.csv (R/33 selection,
@@ -64,9 +70,20 @@ say("D_M3 failed starts: %d of 40 (stuck %d, stalled %d)", sum(m3$failed), sum(m
 
 say(""); say("1. SELECTED FIT (stopping point)")
 say("  %-5s %3s %10s %8s %22s", "arm", "n", "median", "bias", "within +/-30% [95% CI]")
+DIAG <- "DIAGNOSTIC ONLY - not used for conclusions"
 for (a in ARMS) { k <- sel[[a]][!is.na(sel[[a]])]; w <- sum(abs(k / TRUE_KSS - 1) <= W30); ci <- cp(w, length(k))
   say("  %-5s %3d %10.4f %+7.1f%% %6d/%-2d [%.2f, %.2f]%s", a, length(k), median(k), bias(k), w, length(k), ci[1], ci[2],
-      if (a == "D_M3" && UNREL) "  UNRELIABLE" else "") }
+      if (a == "D_M3") paste0("  ", DIAG, if (UNREL) "; UNRELIABLE" else "") else "") }
+say("  D_M3 per trial (%s):", DIAG)
+say("  %5s %5s %9s %9s %10s %9s %11s %s", "trial", "start", "Kss_start", "Kss_final", "|log| Kss", "|log| R0", "SE(logKss)", "note")
+dm <- do.call(rbind, lapply(REPS, function(r) { x <- m3[m3$trial == r, ]
+  s0 <- if (any(x$selected)) x$start[x$selected] else x$start[which.min(x$objf)]
+  f <- readRDS(sprintf("results/step8c_d_m3/D_M3_rep%03d_%s.rds", r, s0))
+  data.frame(trial = r, start = s0, ks = f$start[["KSS"]], kf = f$est[["lkss"]], lk = abs(log(f$est[["lkss"]] / f$start[["KSS"]])),
+             lr = abs(log(f$est[["lr0"]] / f$start[["R0"]])), se = f$se_log[which(names(f$est) == "lkss")], ef = !any(x$selected)) }))
+for (i in seq_len(nrow(dm))) say("  %5d %5s %9.4f %9.4f %10.4f %9.4f %11.3g %s", dm$trial[i], dm$start[i], dm$ks[i], dm$kf[i],
+  dm$lk[i], dm$lr[i], dm$se[i], if (dm$ef[i]) "estimation failure (lower-OFV start shown)" else "")
+say("  selected D_M3 fits with SE(log Kss) < 0.01: %d of %d", sum(dm$se[!dm$ef] < 0.01), sum(!dm$ef))
 
 say(""); say("2. PROFILE MAXIMUM (interpolated; edge trials at edge value)")
 say("  %-5s %10s %8s %5s %24s %6s", "arm", "median", "bias", "edge", "contain 1.56 [95% CI]", "open")
@@ -80,7 +97,7 @@ say(""); say("3. PAIRED EXACT SIGN TESTS (first arm vs second, per trial)")
 pk <- function(a) { x <- prof[prof$arm == a, ]; x$kss_used[match(REPS, x$trial)] }
 for (b in c("D_OR", "D_M1")) {
   say("  D_M3 vs %s, profile maxima: %s", b, sign_test(pk("D_M3"), pk(b)))
-  say("  D_M3 vs %s, selected fits:  %s%s", b, sign_test(sel$D_M3, sel[[b]]), if (UNREL) "  UNRELIABLE" else "") }
+  say("  D_M3 vs %s, selected fits:  %s  [%s]", b, sign_test(sel$D_M3, sel[[b]]), DIAG) }
 
 say(""); say("4. STALL FLAG (Kss and R0 within 1%% of start) AND SE(log Kss) < 0.01")
 fl <- function(r) c(stall = abs(log(r$est[["lkss"]] / r$start[["KSS"]])) < 0.01 && abs(log(r$est[["lr0"]] / r$start[["R0"]])) < 0.01,
